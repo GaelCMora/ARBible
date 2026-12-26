@@ -7,11 +7,12 @@
   if (!N) return; $('tuApp').hidden = false; $('cual').textContent = `Versión ${N.version()}`;
   const avisa = si => $('avisa').setAttribute('aria-pressed', si); avisa(N.avisa()); $('avisa').onclick = () => { const si = !N.avisa(); N.avisar(si); avisa(si); };
   const pon = (t, d = '', si = '') => { $('nuevo').hidden = false; $('nuevoT').textContent = t; $('nuevoD').textContent = d; $('nuevoSi').hidden = !si; $('nuevoSi').textContent = si; $('nuevoB').hidden = true; $('nuevoNo').textContent = si ? 'Después' : 'Cerrar'; };
-  $('busca').onclick = () => { $('indice').hidden = true; pon('Buscando en GitHub…'); N.buscar(true); }; $('nuevoSi').onclick = () => N.actualizar(); $('nuevoNo').onclick = () => { $('nuevo').hidden = true; };
+  let aMano = false; $('busca').onclick = () => { aMano = true; $('indice').hidden = true; pon('Buscando en GitHub…'); N.buscar(true); }; $('nuevoSi').onclick = () => N.actualizar(); $('nuevoNo').onclick = () => { $('nuevo').hidden = true; if (hay) memo.set('luego', hay.version + '|' + Date.now()); };
   let hay = null; const ofrecer = () => pon(`Hay una versión nueva: ${hay.version}`, `${hay.novedades || ''} Se descarga de GitHub y pesa ${hay.mb} MB${hay.mb > 60 ? '; mejor con wifi' : ''}.`.trim(), 'Actualizar');
   window.actualiza = (tipo, d) => {
-    if (tipo === 'hay') { hay = d; ofrecer(); } else if (tipo === 'al-dia') pon('Ya tienes la versión más nueva'); else if (tipo === 'permiso') pon('Falta un permiso', 'Permite que AR Bible instale su propia actualización, regresa y toca Actualizar otra vez.', 'Actualizar');
+    if (tipo === 'hay') { const [v, t] = (memo.get('luego') || '').split('|'), espera = !aMano && v === d.version && Date.now() - t < 864e5; aMano = false; hay = d; if (!espera) ofrecer(); } else if (tipo === 'al-dia') pon('Ya tienes la versión más nueva'); else if (tipo === 'permiso') pon('Falta un permiso', 'Permite que AR Bible instale su propia actualización, regresa y toca Actualizar otra vez.', 'Actualizar');
     else if (tipo === 'baja') { pon(`Descargando… ${d.p}%`, 'Puedes seguir leyendo mientras termina.'); $('nuevoB').hidden = false; $('nuevoB').style.setProperty('--p', d.p + '%'); } else if (tipo === 'instalando') pon('Lista para instalar', 'Android te va a pedir que confirmes.'); else if (tipo === 'cancelada') hay && ofrecer(); else if (tipo === 'error') pon('No se pudo actualizar', d.que, hay ? 'Actualizar' : '');
   };
-  window.antesDeEmpezar.then(() => setTimeout(() => N.buscar(false), 4000));
+  // al abrir la app y cada vez que se regresa a ella; si dijiste Después, no insiste con esa version hasta el otro dia
+  window.antesDeEmpezar.then(() => { setTimeout(() => N.buscar(false), 4000); document.addEventListener('visibilitychange', () => { if (!document.hidden && $('nuevo').hidden) setTimeout(() => N.buscar(false), 1500); }); });
 })();
