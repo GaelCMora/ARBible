@@ -3,7 +3,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), web = path
 const x2d = { createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData() {}, fillRect() {}, drawImage() {} };
 Object.assign(globalThis, { window: globalThis, self: globalThis, document: { createElement: () => ({ getContext: () => x2d, width: 1, height: 1 }), createElementNS: () => ({}) } });
 const cargar = f => vm.runInThisContext(fs.readFileSync(path.join(web, f), 'utf8'), f);
-['three.min.js', 'pintor.js', 'figuras.js', 'muneco.js', 'gente.js', 'teatro.js', 'director.js', 'historias/david/guion.js', 'historias/david/puesta.js', 'historias/1-ley.js', 'historias/2-reinos.js', 'historias/3-profetas.js', 'historias/4-jesus.js', 'historias/5-iglesia.js', 'lector.js', 'biblia.js'].forEach(cargar);
+['three.min.js', 'pintor.js', 'figuras.js', 'muneco.js', 'gente.js', 'teatro.js', 'director.js', 'historias/david/guion.js', 'historias/david/puesta.js', 'historias/1-ley.js', 'historias/2-reinos.js', 'historias/3-profetas.js', 'historias/4-jesus.js', 'historias/5-iglesia.js', 'historias/6-mas-antiguo.js', 'historias/7-mas-nuevo.js', 'lector.js', 'biblia.js'].forEach(cargar);
 Biblia.cargar(fs.readFileSync(path.join(web, 'biblia.txt'), 'utf8'));
 const [p, n] = process.argv.slice(2).map(Number), suave = x => x, tramos = []; let malas = 0, avisos = 0, versos = 0, tmax = [0, ''];
 const llano = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();

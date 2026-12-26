@@ -128,7 +128,63 @@
   function tres(A, b) { for (let c = 0; c < 3; c++) for (let f = c + 1; f < 3; f++) { const q = A[f][c] / (A[c][c] || 1e-9); for (let k = c; k < 3; k++) A[f][k] -= q * A[c][k]; b[f] -= q * b[c]; } for (let c = 2; c >= 0; c--) { for (let k = c + 1; k < 3; k++) b[c] -= A[c][k] * b[k]; b[c] /= A[c][c] || 1e-9; } return b; }
 
   // lineas: [{ p: [[x, y], ...], h, }] con p = [{ t, a: [x, y] orilla izquierda, b: [x, y] orilla derecha, h: media altura }]
-  function analizar(lineas, W, H, numero) { // numero(g) = numero impreso de ese versiculo
+  // Lo que dice de verdad la hoja en cada versiculo (otra version de la Biblia cambia palabras). Solo vale si el
+  // versiculo se leyo completo y limpio; si no, no se entrega y la app usa su propio texto.
+  function propias(trozos, cols, ang, recto, W0, H0, numero, conoce, palabra) { // recto(p) = lugar a lo ancho con la hoja vista de frente
+    const o = {}, G = new Map(), ux = Math.cos(ang), uy = Math.sin(ang), X = p => ux * p[0] + uy * p[1], Y = p => -uy * p[0] + ux * p[1], med = l => (Y(l.a) + Y(l.b)) / 2;
+    for (const t of trozos.sort((a, b) => a.orden - b.orden)) { if (!G.has(t.g)) G.set(t.g, []); G.get(t.g).push(t); }
+    const TODOS = cols.flat(), aire = mediana(TODOS.flatMap(l => l.ps.slice(1).map((w, i) => Math.hypot(w.a[0] - l.ps[i].b[0], w.a[1] - l.ps[i].b[1]) / l.h)).concat(.8)), salto = 2.1 * Math.max(.6, aire); // espacio de costumbre entre palabras
+    const PASO = []; for (const c of cols) for (let i = 1; i < c.length; i++) { const d = med(c[i]) - med(c[i - 1]); if (d > c[i].h) PASO.push(d / c[i].h); } const renglon = PASO.length ? mediana(PASO) : 3;
+    // cuanto le falta a un renglon para llegar a las orillas de su columna, en alturas de letra, segun sus vecinos
+    for (const l of new Set(trozos.map(t => t.l).concat(TODOS))) { l.ra = recto(l.a); l.rb = recto(l.b); l.u = (l.rb - l.ra) / Math.max(1e-9, X(l.b) - X(l.a)) * l.h; }
+    const alBorde = (p, h) => p[0] < h * 3 || p[0] > W0 - h * 3 || p[1] < h * 2 || p[1] > H0 - h * 2; // la camara pudo cortar la columna
+    const orillas = l => {
+      const V = TODOS.filter(m => m !== l && Math.abs(med(m) - med(l)) < l.h * renglon * 5.6 && Math.min(m.rb, l.rb) - Math.max(m.ra, l.ra) > .4 * Math.min(m.rb - m.ra, l.rb - l.ra)); if (V.length < 3) return null;
+      // la hoja curva corre la orilla de un renglon a otro: se mide contra la recta que siguen los vecinos
+      const y0 = med(l), k = V.length > 5 ? 1 : 0, lejos = 99, lado = (c, r, sg) => { if (alBorde(l[c], l.h)) return lejos; const f = V.length > 4 ? recta(V.map(m => [m[r], med(m) - y0])) : null, b = f ? Math.max(-.25, Math.min(.25, f[1] / l.u * l.h)) * l.u / l.h : 0; const D = V.map(m => [sg * (m[r] - b * (med(m) - y0)), m]).sort((p, q) => q[0] - p[0]); return alBorde(D[0][1][c], l.h) ? lejos : (D[k][0] - sg * l[r]) / l.u; };
+      return [lado('a', 'ra', -1), lado('b', 'rb', 1)];
+    };
+    // palabras de cada versiculo, en orden de lectura; num = traia pegado un numero de versiculo
+    const V = new Map(); for (const [g, D] of G) { const W = []; for (const { ps, l } of D) ps.forEach((w, i) => { const t0 = w.t.replace(/[*†‡§¶|_~^°ºª\[\]{}<>]/g, ''), m = t0.match(/^\W?(\d{1,3})(?!\d)[.)]?\s*/), t = (m ? t0.slice(m[0].length) : t0).replace(/\d+/g, ''), n = normal(t); if (!n && !m) return; W.push({ t, n, a: w.a, b: w.b, l, num: m ? +m[1] : 0, nota: /^[b-df-npq-tv-xz]$/.test(n) }); }); V.set(g, W); }
+    const alinear = (W, P) => {
+      const n = W.length, m = P.length, S = Array.from({ length: n + 1 }, () => new Float32Array(m + 1)), igual = (i, j) => { const q = parecido(W[i].n, P[j], 0); return q > .7 ? q : 0; }; for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) S[i][j] = Math.max(S[i - 1][j], S[i][j - 1], S[i - 1][j - 1] + igual(i - 1, j - 1));
+      let i = n, j = m; const par = new Array(n).fill(-1); while (i && j) { const q = igual(i - 1, j - 1); if (q && Math.abs(S[i][j] - S[i - 1][j - 1] - q) < 1e-4) par[--i] = --j; else if (S[i - 1][j] >= S[i][j - 1]) i--; else j--; } return par;
+    };
+    const textoDe = g => ref.filter(r => r.g === g).map(r => r.n);
+    // si el numero no se leyo, las primeras palabras del versiculo quedaron al final del anterior: se regresan despues del punto
+    for (const [g, W] of V) {
+      const S = V.get(g + 1); if (!S || !S.length || S[0].num === numero(g + 1)) continue; let k = W.findIndex((w, i) => i && w.num === numero(g + 1) && i > W.length - 9);
+      if (k < 0) { const par = alinear(W, textoDe(g)); let q = W.length - 1; while (q > 0 && par[q] < 0) q--; for (let i = W.length - 2; i >= q && i > W.length - 8; i--) if (/[.;:?!]["”»)]*$/.test(W[i].t)) { k = i + 1; break; } }
+      if (k > 0) S.unshift(...W.splice(k));
+    }
+    for (const [g, W1] of V) {
+      const P = textoDe(g), W0 = W1.filter(w => w.n && !w.nota); let conNumero = !!W1.length && W1[0].num === numero(g); if (W0.length < 3 || !P.length || W1.some((w, i) => i && w.num && w.num !== numero(g))) continue;
+      // palabras partidas por el guion del renglon
+      const W = []; for (const w of W0) { const u = W[W.length - 1]; if (u && u.l !== w.l) { const g2 = /.[-‐‑¬]$/.test(u.t), t = u.t.replace(/[-‐‑¬]$/, '') + w.t; if (g2 || (conoce(normal(t)) && !(conoce(w.n) && conoce(u.n)))) { u.t = t; u.n = normal(t); u.fin = w; continue; } } W.push({ ...w }); }
+      if (/.[-‐‑¬]$/.test(W[W.length - 1].t)) continue; let par = alinear(W, P), puestas = 0, falta = false; const R = [];
+      // un hueco entre dos palabras: solo se llena si la app sabe que va ahi algo de ese mismo tamaño
+      for (let k = 0; k < W.length && !falta; k++) {
+        const w = W[k], u = W[k - 1]; if (u) {
+          const p = u.fin || u, h = w.l.h, letra = Math.max(.6, Math.min(1.6, (X(w.l.b) - X(w.l.a)) / h / Math.max(8, w.l.ps.reduce((t, q) => t + q.t.length + 1, 0)))); let hueco = 0, corto = false; // corto = el renglon termina antes porque la palabra que sigue no cupo
+          if (p.l === w.l || (Math.abs(Y(p.b) - Y(w.a)) < h && X(w.a) > X(p.a))) { hueco = (X(w.a) - X(p.b)) / h; if (hueco <= salto) hueco = 0; else hueco -= Math.max(.6, aire); }
+          else { const O = orillas(p.l), Q = orillas(w.l), d = med(w.l) - med(p.l), fp = p.l.ps[p.l.ps.length - 1], iw = w.l.ps[0]; if (!O || !Q || d > h * renglon * 1.6) { falta = true; break; } const der = O[1] + (X(fp.b) - X(p.b)) / h, izq = Q[0] + (X(w.a) - X(iw.a)) / h; corto = izq <= salto; hueco = (der > salto ? der : 0) + (izq > salto && !w.num ? izq : 0); if (hueco > 40) { falta = true; break; } }
+          if (hueco) { const a = par[k - 1], z = par[k], N = z - a - 1; if (a >= 0 && !N && corto && hueco <= (w.t.length + 1.5) * letra + 1) { R.push({ ...w, k }); continue; } if (a < 0 || z < 0 || N < 1 || N > 3) { falta = true; break; } const T = []; for (let q = a + 1; q < z; q++) T.push(palabra(g, q)); const mide = (T.join(' ').length + 1) * letra; if (Math.abs(mide - hueco) > 1.6 + mide * .25) { falta = true; break; } for (const t of T) { R.push({ t, n: normal(t), a: p.b, b: p.b, p: 1 }); puestas++; } }
+        }
+        R.push({ ...w, k });
+      }
+      if (falta || puestas > Math.max(1, W.length * .12)) continue; if (puestas) par = alinear(R, P);
+      const n = R.length, m = P.length, bien = par.filter(x => x >= 0).length, p0 = par.find(x => x >= 0), p1 = Math.max(...par); if (p0 === undefined || n < m * .62 || n > m * 1.5 || bien < Math.max(3, n * .45)) continue;
+      const S = V.get(g + 1), u = W[W.length - 1].fin || W[W.length - 1], s = S && S[0], junto = s && s.num === numero(g + 1) && (s.l === u.l ? X(s.a) - X(u.b) < u.l.h * salto * 1.6 : med(s.l) - med(u.l) > 0 && med(s.l) - med(u.l) < u.l.h * renglon * 1.5); // despues del final sigue el otro versiculo, sin renglones brincados
+      const empieza = (p0 === 0 && par[0] === 0) || (conNumero && p0 <= 5), acaba = (p1 === m - 1 && par[n - 1] === p1) || (/[.;:,?!»”"]$/.test(R[n - 1].t) && m - 1 - p1 <= 6 && junto); if (!empieza || !acaba) continue;
+      // letras mal leidas: si no existe en la Biblia y se parece mucho a la que va ahi, es esa
+      let raras = 0; R.forEach((w, k) => { if (conoce(w.n)) return; const q = par[k] >= 0 ? palabra(g, par[k]) : ''; if (q) w.t = (w.t.match(/^[¿¡«“"(]*/) || [''])[0] + (/^[¿¡«“"(]*[A-ZÁÉÍÓÚÑ]/.test(w.t) ? q[0].toUpperCase() + q.slice(1) : q) + (w.t.match(/[,.;:?!»”")]*$/) || [''])[0]; else raras += w.n.length < 4 || /\p{L}[^\p{L}]+\p{L}/u.test(w.t) ? 99 : 1; });
+      if (raras > n * .06) continue; const voz = []; let t = ''; R.forEach((w, k) => { t += (k ? ' ' : '') + w.t; if (!w.p) voz.push([k, w.a, w.b]); }); t = t.replace(/\s+([,.;:?!])/g, '$1');
+      o[g] = { t: t[0].toUpperCase() + t.slice(1), nota: 1 - raras / n + .2 * bien / n - .5 * puestas / n, voz };
+    }
+    return o;
+  }
+
+  function analizar(lineas, W, H, numero, conoce = () => true, palabra = () => '') { // numero(g) = numero impreso de ese versiculo; conoce(palabra) = si existe en la Biblia; palabra(g, k) = la k de ese versiculo
     const L = lineas.map(l => ({ ps: l.map(w => ({ ...w, n: normal(w.t), num: (w.t.match(/^\W?(\d{1,2})(?!\d)/) || [])[1] })) })).filter(l => l.ps.length);
     // cortar en el margen los renglones que el lector junto de dos columnas
     { const G = L.filter(l => l.ps.length > 2).map(l => ({ ps: l.ps, a: l.ps[0].a, b: l.ps[l.ps.length - 1].b, h: mediana(l.ps.map(w => w.h)) })); let m = null; if (G.length > 9) { const g = mediana(G.map(l => Math.atan2(l.b[1] - l.a[1], l.b[0] - l.a[0]))); m = libro(G.filter(l => Math.abs(Math.atan2(l.b[1] - l.a[1], l.b[0] - l.a[0]) - g) < .35), W, H); }
@@ -166,10 +222,10 @@
     // columnas: al seguir la lectura, cuando un renglon salta hacia arriba empezo otra
     const ang = mediana(B.map(l => Math.atan2(l.b[1] - l.a[1], l.b[0] - l.a[0]))), sx = -Math.sin(ang), sy = Math.cos(ang), alto = p => sx * p[0] + sy * p[1], hm = mediana(B.map(l => l.h));
     const cols = [[]]; for (const l of B) { const c = cols[cols.length - 1], u = c[c.length - 1]; if (u && alto(l.a) < alto(u.a) - hm * 7) cols.push([l]); else c.push(l); }
-    const versos = {}, poner = (g, a, b, h) => { if (Math.hypot(b[0] - a[0], b[1] - a[1]) > h * .3) (versos[g] = versos[g] || []).push({ a, b, h }); };
+    const trozos = [], versos = {}, poner = (g, a, b, h) => { if (Math.hypot(b[0] - a[0], b[1] - a[1]) > h * .3) (versos[g] = versos[g] || []).push({ a, b, h }); };
     for (const l of B) { // partir el renglon donde cambia el versiculo
       const v = new Array(l.ps.length).fill(null); for (const [i, k] of l.r.pares) v[l.con[i].i] = k;
-      let act = null, desde = 0; const pieza = (i, j) => { if (act && j >= i) for (const [a, b] of curva(l, i, j)) poner(act.g, a, b, l.h); };
+      let act = null, desde = 0; const pieza = (i, j) => { if (act && j >= i) trozos.push({ g: act.g, orden: l.ini + desde / 1000, ps: l.ps.slice(i, j + 1), l }); if (act && j >= i) for (const [a, b] of curva(l, i, j)) poner(act.g, a, b, l.h); };
       for (let i = 0; i < v.length; i++) {
         if (v[i] === null) continue; const r = ref[v[i]];
         if (!act) { act = r; continue; }
@@ -182,18 +238,18 @@
     // renglones que no se pudieron leer pero quedan entre dos del mismo versiculo
     for (const c of cols) for (let i = 1; i < c.length; i++) {
       const p = c[i - 1], s = c[i], rp = ref[p.fin], rs = ref[s.ini]; if (rp.g !== rs.g) continue;
-      for (const l of L) if (!l.r && alto(l.a) > alto(p.a) + p.h && alto(l.a) < alto(s.a) - s.h && Math.abs(l.a[0] - (p.a[0] + s.a[0]) / 2) < hm * 12) for (const [a, b] of curva(l, 0, l.ps.length - 1)) poner(rp.g, a, b, l.h);
+      for (const l of L) if (!l.r && alto(l.a) > alto(p.a) + p.h && alto(l.a) < alto(s.a) - s.h && Math.abs(l.a[0] - (p.a[0] + s.a[0]) / 2) < hm * 12) { trozos.push({ g: rp.g, orden: p.fin + .5 + alto(l.a) * 1e-5, ps: l.ps, l }); for (const [a, b] of curva(l, 0, l.ps.length - 1)) poner(rp.g, a, b, l.h); }
     }
     { const S = Object.values(versos).flat(), T = B.filter(l => l.ps.length > 2), f = T.length > 7 ? recta(T.map(l => [l.h, (l.a[1] + l.b[1]) / 2])) : null, m = mediana(B.map(l => l.h)); for (const x of S) x.h = f ? Math.max(m * .55, Math.min(m * 1.7, f[0] + f[1] * (x.a[1] + x.b[1]) / 2)) : m; }
     const n = Object.keys(versos).map(Number).sort((a, b) => a - b), buenas = L.filter(l => l.ps.length > 2 && Math.abs(Math.atan2(l.b[1] - l.a[1], l.b[0] - l.a[0]) - ang) < .35);
-    const lib = libro(buenas, W, H); if (!lib) return null;
+    const lib = libro(buenas, W, H); if (!lib) return null; const propio = propias(trozos, cols, ang, lib.ancho, W, H, numero, conoce, palabra);
     // cada palabra reconocida, con su lugar en el texto: sirve para volver a ubicar esta misma hoja
     const anclas = B.filter(l => !l.adivinado).flatMap(l => l.r.pares.map(([i, k]) => { const w = l.ps[l.con[i].i]; return [ref[k].g * 512 + ref[k].k, (w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2]; }));
     const a = ref[B[0].ini], z = ref[B[B.length - 1].fin];
     // palabras que se pudieron ligar: [cual es dentro del versiculo, orilla izquierda, orilla derecha]
     const voz = {}; for (const l of B) if (!l.adivinado) for (const [i, k] of l.r.pares) { const w = l.ps[l.con[i].i], q = ref[k]; (voz[q.g] = voz[q.g] || []).push([q.k, w.a, w.b]); }
     let antes = 0; while (B[0].ini - antes > 0 && ref[B[0].ini - antes - 1].g === a.g) antes++; // la hoja puede empezar a medio versiculo
-    return { versos, visibles: n, esquinas: lib.esquinas, doblez: lib.doblez, cortado: lib.cortado, columnas: lib.columnas, anclas, renglones: B.length, leidos: L.length, desde: a.g, hasta: z.g, partido: antes > 4, voz };
+    return { versos, visibles: n, esquinas: lib.esquinas, doblez: lib.doblez, cortado: lib.cortado, columnas: lib.columnas, anclas, renglones: B.length, leidos: L.length, desde: a.g, hasta: z.g, partido: antes > 4, voz, propio };
   }
   raiz.Lector = { analizar, usar, normal, homografia, ap };
   if (typeof module !== 'undefined') module.exports = raiz.Lector;

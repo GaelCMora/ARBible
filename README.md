@@ -10,7 +10,7 @@ App gratis para Android. Apunta tu celular a tu Biblia impresa: reconoce la pág
 
 - Encuentra la página por su texto, sin marcar esquinas ni escanear nada.
 - Sigue la lectura palabra por palabra sobre tu hoja y muestra la letra en pantalla, como en una canción.
-- Tiene escena para los 31,084 versículos. [242 historias](HISTORIAS.md) están armadas a mano; las demás se arman leyendo el texto.
+- Tiene escena para los 31,084 versículos. [383 historias](HISTORIAS.md) están armadas a mano; las demás se arman leyendo el texto.
 - Funciona en vertical y horizontal. Leer no necesita internet; solo se usa para avisar de versiones nuevas.
 
 ## Descargas
@@ -48,7 +48,8 @@ La versión completa necesita además [sherpa-onnx](https://github.com/k2-fsa/sh
 
 ## Créditos
 
-- Texto: Reina-Valera 1909, dominio público, con la ortografía al día.
+- La voz lee las palabras impresas en tu Biblia cuando el versículo se ve completo. Eso pasa en el teléfono y no se guarda. Si no se ve bien, usa la Reina-Valera 1909.
+- Texto incluido: Reina-Valera 1909, dominio público, con la ortografía al día.
 - Voz: [Supertonic](https://github.com/supertone-inc/supertonic) con [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx).
 - Lector de texto: [ML Kit](https://developers.google.com/ml-kit) de Google.
 - 3D: [three.js](https://threejs.org). Letra: Alegreya, licencia OFL.

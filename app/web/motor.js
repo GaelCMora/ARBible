@@ -45,7 +45,7 @@
   // hasta donde va la voz en la hoja: usa las palabras que se reconocieron y calcula las de en medio
   let luzEn = [-1, 0];
   function porDondeVa(dt) {
-    const R = pagina.R[act] || [], V = pagina.V[act] || [], D = decir(act), total = largoDe(R); if (vozFin || !R.length) return [total, 0, 0];
+    const R = pagina.R[act] || [], D = decir(act), V = D.id === (pagina.T[act] ? pagina.T[act].id : 0) && pagina.V[act] || [], total = largoDe(R); if (vozFin || !R.length) return [total, 0, 0];
     const n = Math.max(1, D.k), k = Math.min(n, D.cual(avanceVoz() * D.t.length)); let a = [0, 0], b = [n, total], w = null; for (const x of V) { if (x[0] <= k) a = [x[0], x[1]]; if (x[0] === k) w = x; if (x[0] > k) { b = [x[0], x[1]]; break; } }
     const s = w ? w[1] : a[1] + (b[1] - a[1]) * Math.min(1, (k - a[0]) / Math.max(1, b[0] - a[0])), z = w ? w[2] : a[1] + (b[1] - a[1]) * Math.min(1, (k + 1 - a[0]) / Math.max(1, b[0] - a[0]));
     if (luzEn[0] !== act) luzEn = [act, s]; luzEn[1] += (s - luzEn[1]) * Math.min(1, dt * 14); if (s < luzEn[1]) luzEn[1] = s; return [luzEn[1], luzEn[1], Math.max(z, luzEn[1])];
@@ -173,20 +173,22 @@
     medio = null; if (!recordada) memoria = new Map(); if (!recordada || medida !== `${f.W}x${f.H}`) { medirLibro(esq); medida = `${f.W}x${f.H}`; }
     const aLibro = Lector.homografia(esq, [[0, 0], [100, 0], [100, 100], [0, 100]]); for (const [k, x, y] of r.anclas) if (!memoria.has(k)) memoria.set(k, Lector.ap(aLibro, x, y));
     const antes = recordada ? pagina : null; for (const g in r.info) info.set(+g, r.info[g]); if (r.siguiente) info.set(r.siguiente.g, r.siguiente);
-    pagina = { a, z, desde: r.partido && a < z ? a + 1 : a, R: {}, V: {}, base: esq.map(p => [...p]) }; sumar(r, null);
-    if (antes) { const H = Lector.homografia(antes.base, pagina.base), e = Math.sqrt(Math.abs(H[0] * H[4] - H[1] * H[3])) || 1; pagina.a = Math.min(a, antes.a); pagina.z = Math.max(z, antes.z); pagina.desde = Math.min(pagina.desde, antes.desde); for (const v in antes.R) if (!pagina.R[v]) { pagina.R[v] = antes.R[v].map(x => tramoDe(Lector.ap(H, ...x.a), Lector.ap(H, ...x.b), x.h * e)); pagina.V[v] = antes.V[v]; } }
+    pagina = { a, z, desde: r.partido && a < z ? a + 1 : a, R: {}, V: {}, T: {}, base: esq.map(p => [...p]) }; sumar(r, null);
+    if (antes) { const H = Lector.homografia(antes.base, pagina.base), e = Math.sqrt(Math.abs(H[0] * H[4] - H[1] * H[3])) || 1; pagina.a = Math.min(a, antes.a); pagina.z = Math.max(z, antes.z); pagina.desde = Math.min(pagina.desde, antes.desde); for (const v in antes.R) if (!pagina.R[v] || (antes.T[v] && !pagina.T[v])) { pagina.T[v] = antes.T[v]; pagina.R[v] = antes.R[v].map(x => tramoDe(Lector.ap(H, ...x.a), Lector.ap(H, ...x.b), x.h * e)); pagina.V[v] = antes.V[v]; } }
     enfoque = 0; pruebas(`libro ${esq.map(p => p.map(Math.round)).join(' ')} ${recordada ? 'de memoria' : r.cortado ? 'cortado' : 'completo'} doblez ${r.doblez}`); return true;
   }
-  const tramoDe = (a, b, h) => ({ a, b, h, largo: Math.hypot(b[0] - a[0], b[1] - a[1]) || 1 });
+  let serie = 0; const tramoDe = (a, b, h) => ({ a, b, h, largo: Math.hypot(b[0] - a[0], b[1] - a[1]) || 1 });
   // agrega a la pagina los versiculos de una lectura; H los lleva a la imagen base (null si es la misma)
   function sumar(r, H) {
     const e = H ? Math.sqrt(Math.abs(H[0] * H[4] - H[1] * H[3])) || 1 : 1, m = p => H ? Lector.ap(H, p[0], p[1]) : p, total = R => R.reduce((t, x) => t + x.largo, 0);
     for (const v in r.versos) {
-      const R = r.versos[v].map(x => tramoDe(m(x.a), m(x.b), x.h * 1.28 * e)); if (pagina.R[v] && total(pagina.R[v]) > total(R) * .93 && pagina.V[v].length >= (r.voz[v] || []).length) continue;
+      // M = las palabras impresas en esa hoja, si se leyeron completas. Una lectura nueva solo reemplaza a la vieja si es mejor
+      const R = r.versos[v].map(x => tramoDe(m(x.a), m(x.b), x.h * 1.28 * e)), M = r.propio && r.propio[v], T = pagina.T[v], hay = pagina.R[v] ? total(pagina.R[v]) : 0, llega = total(R) > hay * .9;
+      if (T ? !(M && M.nota > T.nota + .02 && llega) : !(M && llega) && hay && hay > total(R) * .93 && pagina.V[v].length >= (r.voz[v] || []).length) continue;
       // donde cae cada palabra a lo largo del subrayado
       const V = []; let u = 0; const sitio = p => { let b = null, s = 0; for (const x of R) { const dx = (x.b[0] - x.a[0]) / x.largo, dy = (x.b[1] - x.a[1]) / x.largo, t = (p[0] - x.a[0]) * dx + (p[1] - x.a[1]) * dy, d = Math.abs(-(p[0] - x.a[0]) * dy + (p[1] - x.a[1]) * dx) + Math.max(0, -t, t - x.largo) * 1.5; if (!b || d < b[0]) b = [d, s + Math.max(0, Math.min(x.largo, t))]; s += x.largo; } return b[1]; };
-      for (const [k, a, b] of (r.voz[v] || []).sort((p, q) => p[0] - q[0])) { const s = sitio(m(a)), z = Math.max(s, sitio(m(b))); if (s >= u - 2 && (!V.length || k > V[V.length - 1][0])) { V.push([k, s, z]); u = z; } }
-      pagina.R[v] = R; pagina.V[v] = V;
+      for (const [k, a, b] of (M ? M.voz : r.voz[v] || []).sort((p, q) => p[0] - q[0])) { const s = sitio(m(a)), z = Math.max(s, sitio(m(b))); if (s >= u - 2 && (!V.length || k > V[V.length - 1][0])) { V.push([k, s, z]); u = z; } }
+      pagina.R[v] = R; pagina.V[v] = V; pagina.T[v] = M ? { t: M.t, nota: M.nota, id: ++serie } : undefined;
     }
   }
   function completar(r, f) { // misma hoja, otra mirada: suma lo que faltaba
@@ -198,13 +200,16 @@
   // ---------- que se dice en cada versiculo ----------
   // g = numero del versiculo en toda la Biblia. Si cae dentro de una historia se narra y se actua; si no, se lee tal cual.
   const info = new Map(), HIST = window.HISTORIAS || []; let act = -1, soloLeer = false; try { soloLeer = localStorage.getItem('solo-leer') === '1'; } catch (e) { /* sin memoria */ }
-  encargar({ tipo: 'lugares', lugares: HIST.map(h => [h.donde, h.hasta]) }).then(({ lugares }) => { HIST.forEach((h, i) => { h.g0 = lugares[i].g; info.set(h.g0, lugares[i]); h.n = h.n || lugares[i].n; h.lugar = `${lugares[i].nombre} ${h.rango}`; }); return encargar({ tipo: 'capitulos' }); }).then(({ caps }) => { CAPS = caps; AUTO = Director.huecos(caps, HIST); dicho.clear(); pruebas(`biblia lista, ${AUTO.length} escenas mas`); });
+  encargar({ tipo: 'lugares', lugares: HIST.map(h => [h.donde, h.hasta]) }).then(({ lugares }) => { HIST.forEach((h, i) => { h.g0 = lugares[i].g; info.set(h.g0, lugares[i]); h.n = h.n || lugares[i].n; h.lugar = `${lugares[i].nombre} ${h.rango}`; }); return encargar({ tipo: 'capitulos' }); }).then(({ caps }) => { CAPS = caps; AUTO = Director.huecos(caps, HIST); dicho.clear(); fijo = null; pruebas(`biblia lista, ${AUTO.length} escenas mas`); });
   // las historias escritas a mano mandan; todo lo demas lo arma director.js, asi cualquier versiculo tiene escena
   let AUTO = [], CAPS = []; const autoDe = g => { let a = 0, b = AUTO.length - 1; while (a <= b) { const m = (a + b) >> 1, h = AUTO[m]; if (g < h.g0) b = m - 1; else if (g >= h.g0 + h.n) a = m + 1; else return h; } return null; };
   const historiaDe = g => soloLeer ? null : HIST.find(h => h.g0 !== undefined && g >= h.g0 && g < h.g0 + h.n) || autoDe(g), dicho = new Map();
+  // la voz dice lo que esta impreso en tu hoja (miBiblia); si un versiculo no se alcanza a leer completo, usa la Reina-Valera 1909.
+  // fijo = el versiculo que ya empezo a sonar: no cambia de palabras a la mitad
+  let miBiblia = true, fijo = null; try { miBiblia = localStorage.getItem('mi-biblia') !== '0'; } catch (e) { /* sin memoria */ }
   function decir(g) { // { t: lo que se dice, d: dato, g: voz grave, dur, F: frases del subtitulo }
-    const h = historiaDe(g), k = (h ? 'h' : 'l') + g; if (dicho.has(k)) return dicho.get(k);
-    const l = h ? g - h.g0 + 1 : 0, b = { t: info.get(g).t, d: h && h.datos && h.datos[l], g: h && h.graves && h.graves.includes(l) }, F = []; let i = 0;
+    if (fijo && g === act) return fijo; const h = historiaDe(g), M = miBiblia && pagina && pagina.T[g], k = (h ? 'h' : 'l') + g + (M ? ':' + M.id : ''); if (dicho.has(k)) return dicho.get(k);
+    const l = h ? g - h.g0 + 1 : 0, b = { t: M ? M.t : info.get(g).t, id: M ? M.id : 0, d: h && h.datos && h.datos[l], g: h && h.graves && h.graves.includes(l) }, F = []; let i = 0;
     for (const p of b.t.match(/[^,.;:?!]+[,.;:?!]*\s*/g) || [b.t]) { const u = F[F.length - 1]; if (u && (u.t + p).length <= 62) u.t += p; else F.push({ t: p, i }); i += p.length; }
     const o = { ...b, h, l, dur: h ? durar(b.t, h.minimos && h.minimos[l] || 4.6) : durar(b.t, 1.6), F: F.flatMap(f => { if (f.t.length <= 78) return [f]; const m = f.t.lastIndexOf(' ', f.t.length / 2 + 8); return [{ t: f.t.slice(0, m), i: f.i }, { t: f.t.slice(m + 1), i: f.i + m + 1 }]; }) };
     // de letra a palabra: cual() dice que palabra suena en esa letra; k = cuantas tiene
@@ -231,7 +236,7 @@
     $('hallado').textContent = citar(info.get(a), info.get(z)); $('historiaAqui').textContent = h && !h.auto ? h.titulo : ''; if (h) montar(h); if (falta >= 0 && nativa && nativa.preparar) nativa.preparar(decir(falta).t); pasar('encontrada');
   }
   function enLista() { act = -1; jugando = false; $('lugar').textContent = citar(info.get(pagina.a), info.get(pagina.z)); $('leerDesde').textContent = `Leer desde ${cv(info.get(pagina.desde))}`; pasar('lista'); }
-  function contar(g, seguir = true) { act = g; falta = -1; t = 0; const d = decir(g); if (d.h) montar(d.h); pasar('historia'); html.classList.toggle('lectura', !d.h); jugando = seguir; mostrar(); seguir ? hablar(g) : callar(); despertar(); if (nativa && nativa.preparar && info.has(g + 1)) setTimeout(() => { if (act === g) nativa.preparar(decir(g + 1).t); }, 400); const otra = historiaDe(g + 2) || historiaDe(g + 1); if (otra && otra !== d.h) setTimeout(() => { if (act >= g) armar(otra); }, 1800); }
+  function contar(g, seguir = true) { act = g; fijo = null; falta = -1; t = 0; const d = fijo = decir(g); if (d.h) montar(d.h); pasar('historia'); html.classList.toggle('lectura', !d.h); jugando = seguir; mostrar(); seguir ? hablar(g) : callar(); despertar(); if (nativa && nativa.preparar && info.has(g + 1)) setTimeout(() => { if (act === g) nativa.preparar(decir(g + 1).t); }, 400); const otra = historiaDe(g + 2) || historiaDe(g + 1); if (otra && otra !== d.h) setTimeout(() => { if (act >= g) armar(otra); }, 1800); }
   function siguiente() {
     const d = decir(act); if (d.h && d.l === d.h.n && d.h.pregunta) { jugando = false; callar(); letra = null; const p = document.createElement('p'), L = $('letra'); p.className = 'suena entera'; p.textContent = d.h.pregunta; L.style.transition = 'none'; L.replaceChildren(p); L.style.transform = `translateY(${(L.parentElement.clientHeight - p.offsetHeight) / 2}px)`; $('dato').textContent = 'Pregunta para pensar, no es texto bíblico'; pasar('fin'); return; }
     const s = salta && pagina && pagina.a > act ? pagina.a : act + 1; salta = false; ir(s);
@@ -259,7 +264,7 @@
   }
   addEventListener('resize', () => { if (letra) { letra.k = -1; fraseVista = ''; } });
   function mostrar() {
-    $('numero').textContent = cv(info.get(act)); fraseVista = ''; subtitular();
+    $('numero').textContent = cv(info.get(act)); $('numero').dataset.version = !miBiblia ? '' : decir(act).id ? 'tu Biblia' : 'RV 1909'; fraseVista = ''; subtitular();
     $('jugar').setAttribute('aria-label', jugando ? 'Pausa' : 'Seguir'); html.classList.toggle('pausa', !jugando);
   }
   function alternar() {
@@ -279,6 +284,7 @@
   // las 10 voces de la app
   let laVoz = 0; const contarVoz = () => { laVoz = nativa && nativa.cualVoz ? nativa.cualVoz() : -1; $('voces').hidden = laVoz < 0; $('vozN').textContent = `Voz ${laVoz + 1} de 10`; };
   function otraVoz(d) { laVoz = (laVoz + d + 10) % 10; nativa.elegirVoz(laVoz); contarVoz(); if (modo === 'historia' && jugando) alternar(); ficha++; nativa.hablar('Jehová es mi pastor; nada me faltará.', ficha, 1); }
+  function ponerMiBiblia(si) { miBiblia = si; $('miBiblia').setAttribute('aria-pressed', si); try { localStorage.setItem('mi-biblia', si ? '1' : '0'); } catch (e) { /* sin memoria */ } if (act >= 0 && modo === 'historia') contar(act, jugando); }
   function ponerSoloLeer(si) { soloLeer = si; $('sinHistoria').setAttribute('aria-pressed', si); try { localStorage.setItem('solo-leer', si ? '1' : '0'); } catch (e) { /* sin memoria */ } if (act >= 0 && modo === 'historia') contar(act, jugando); }
 
   // ---------- voz y sonido ----------
@@ -334,7 +340,7 @@
   // ---------- pantalla ----------
   let dormir = 0; function despertar() { html.classList.remove('limpia'); clearTimeout(dormir); if (modo === 'historia' && jugando) dormir = setTimeout(() => html.classList.add('limpia'), 3500); }
   addEventListener('pointerdown', despertar);
-  $('jugar').onclick = alternar; $('antes').onclick = () => ir(act - 1); $('despues').onclick = () => ir(act + 1); $('leerDesde').onclick = () => ir(pagina.desde); $('aqui').onclick = () => buscar(); $('verHistorias').onclick = $('masLista').onclick = abrirIndice; $('sinHistoria').onclick = () => ponerSoloLeer(!soloLeer); ponerSoloLeer(soloLeer); $('vozA').onclick = () => otraVoz(-1); $('vozZ').onclick = () => otraVoz(1);
+  $('jugar').onclick = alternar; $('antes').onclick = () => ir(act - 1); $('despues').onclick = () => ir(act + 1); $('leerDesde').onclick = () => ir(pagina.desde); $('aqui').onclick = () => buscar(); $('verHistorias').onclick = $('masLista').onclick = abrirIndice; $('sinHistoria').onclick = () => ponerSoloLeer(!soloLeer); ponerSoloLeer(soloLeer); $('miBiblia').onclick = () => ponerMiBiblia(!miBiblia); ponerMiBiblia(miBiblia); $('vozA').onclick = () => otraVoz(-1); $('vozZ').onclick = () => otraVoz(1);
   // tocar un versiculo en la hoja para escucharlo (en pausa o cuando la pagina esta lista)
   let toque = null, visibleUI = true; addEventListener('pointerdown', () => { visibleUI = !html.classList.contains('limpia'); }, true); $('escena').addEventListener('pointerdown', e => { toque = [e.clientX, e.clientY, performance.now()]; });
   $('escena').addEventListener('pointerup', e => {

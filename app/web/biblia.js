@@ -3,7 +3,7 @@
 (function (raiz) {
   'use strict';
   const L = raiz.Lector, libros = [], T = [], C = [], V = [], B = [], K = []; // texto, capitulo, versiculo, libro y capitulo corrido de cada g
-  const caps = []; let indice = null, palabras = null;
+  const caps = []; let indice = null, palabras = null, vocablos = null;
   const cache = new Map(), normal = w => { let n = cache.get(w); if (n === undefined) { n = L.normal(w); cache.set(w, n); } return n; };
   const huella = new Map(), marca = n => { let h = huella.get(n); if (h === undefined) { h = 7; for (let i = 0; i < n.length; i++) h = Math.imul(h, 31) + n.charCodeAt(i) | 0; huella.set(n, h); } return h; };
   const par = (a, b) => (Math.imul(marca(a), 16777619) ^ marca(b)) >>> 0;
@@ -17,6 +17,7 @@
       T.push(l.slice(e + 1)); C.push(+c); V.push(+v); B.push(libros.length - 1); K.push(caps.length - 1);
     }
     palabras = T.map(t => t.split(' ').map(normal).filter(Boolean));
+    vocablos = new Set(palabras.flat());
     // indice de parejas de palabras seguidas -> capitulo
     let n = 0; for (const p of palabras) n += p.length; const A = new Float64Array(n); n = 0; let u = '', uk = -1;
     palabras.forEach((P, g) => { for (const p of P) { if (uk === K[g] && u.length + p.length > 6) A[n++] = par(u, p) * 2048 + K[g]; u = p; uk = K[g]; } });
@@ -44,7 +45,7 @@
     const u = ubicar(norm); if (!u) return { palabras: pal };
     let a = caps[u.k], z = (caps[u.k + 1] || T.length) - 1; for (let n = 0; a > 0 && n < 2600; a--) n += palabras[a - 1].length; for (let n = 0; z < T.length - 1 && n < 2600; z++) n += palabras[z + 1].length;
     const tramo = []; for (let g = a; g <= z; g++) tramo.push([g, palabras[g]]); L.usar(tramo);
-    const r = L.analizar(lineas, W, H, g => V[g]); if (!r || !r.visibles.length) return { palabras: pal, cerca: ref(caps[u.k]) };
+    const r = L.analizar(lineas, W, H, g => V[g], n => vocablos.has(n), (g, k) => (T[g].split(' ').filter(w => normal(w))[k] || '').replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '')); if (!r || !r.visibles.length) return { palabras: pal, cerca: ref(caps[u.k]) };
     r.palabras = pal; r.info = {}; for (let g = r.visibles[0]; g <= r.visibles[r.visibles.length - 1]; g++) r.info[g] = verso(g);
     r.siguiente = verso(r.visibles[r.visibles.length - 1] + 1); return r;
   }

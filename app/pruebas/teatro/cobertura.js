@@ -1,7 +1,7 @@
 // Revisa que TODOS los versiculos tengan escena y que tan especifica es. node cobertura.js [parte partes]
 const fs = require('fs'), path = require('path'), web = path.join(__dirname, '../../web/'); globalThis.window = globalThis;
 globalThis.Lector = require(web + 'lector.js'); require(web + 'biblia.js'); require(web + 'teatro.js'); require(web + 'director.js');
-for (const f of ['david/guion', '1-ley', '2-reinos', '3-profetas', '4-jesus', '5-iglesia']) require(web + `historias/${f}.js`);
+for (const f of ['david/guion', '1-ley', '2-reinos', '3-profetas', '4-jesus', '5-iglesia', '6-mas-antiguo', '7-mas-nuevo']) require(web + `historias/${f}.js`);
 Biblia.cargar(fs.readFileSync(web + 'biblia.txt', 'utf8')); const [p, n] = process.argv.slice(2).map(Number);
 for (const h of HISTORIAS) { h.g0 = Biblia.buscar(...h.donde); h.n = h.n || Biblia.buscar(...h.hasta) - h.g0 + 1; }
 const caps = []; for (let g = 0; g < Biblia.total(); g++) { const v = Biblia.verso(g), u = caps[caps.length - 1]; if (u && u.libro === v.libro && u.c === v.c) u.n++; else caps.push({ g, n: 1, libro: v.libro, nombre: v.nombre, c: v.c }); }
