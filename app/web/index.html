@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>AR Bible</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<link rel="stylesheet" href="letras.css">
+<style>
+:root{color-scheme:dark;--oro:#ffcf4d;--papel:#f6eedc;--tinta:#0c1618;--rojo:#b3262e;--sup:max(18px,env(safe-area-inset-top),var(--arriba,0px));--inf:max(16px,env(safe-area-inset-bottom),var(--abajo,0px));--izq:max(0px,env(safe-area-inset-left),var(--izquierda,0px));--der:max(0px,env(safe-area-inset-right),var(--derecha,0px))}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#000;color:var(--papel);font:500 17px/1.35 "Alegreya Sans",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+[hidden]{display:none!important}
+#escena{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#video{position:fixed;width:2px;height:2px;opacity:.01;pointer-events:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible{outline:3px solid var(--oro);outline-offset:3px;border-radius:8px}
+svg{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.capa{position:fixed;inset:0;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
+.capa>*{pointer-events:auto}
+
+/* buscando la Biblia */
+[data-modo=buscar] #buscar,[data-modo=encontrada] #encontrada,[data-modo=historia] #historia,[data-modo=fin] #historia,[data-modo=lista] #listo,[data-modo=hoja] #pasar{opacity:1;visibility:visible}
+#buscar,#pasar{display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(var(--sup) + 14px) 20px calc(var(--inf) + 26px);background:linear-gradient(rgba(12,22,24,.72),transparent 30%,transparent 62%,rgba(12,22,24,.8))}
+h1{margin:0;font:800 clamp(38px,11vw,54px)/1 Alegreya,Georgia,serif;text-align:center;text-shadow:0 2px 18px rgba(0,0,0,.5)}
+.pie{display:grid;justify-items:center;gap:18px}
+.pildora{min-height:48px;padding:0 24px;border-radius:24px;background:rgba(246,238,220,.18);font-weight:700;font-size:17px}
+.oro{min-height:54px;padding:0 26px;border-radius:27px;background:var(--oro);color:var(--tinta);font-weight:700;font-size:18px}
+#mira{width:min(88vw,520px);aspect-ratio:1.36;color:var(--oro);overflow:visible;animation:respira 2.4s ease-in-out infinite}
+#mira .d{stroke-width:1.4;stroke-dasharray:5 6;opacity:.8}
+@keyframes respira{50%{transform:scale(.955);opacity:.65}}
+.aviso{margin:0;max-width:22em;text-align:center;text-wrap:balance;font:500 23px/1.25 Alegreya,Georgia,serif;text-shadow:0 1px 10px #000}
+
+/* la encontro */
+#encontrada{display:grid;place-items:end center;padding-bottom:calc(var(--inf) + 60px)}
+#encontrada div{display:grid;justify-items:center;gap:10px}
+#historiaAqui{margin:0;font-weight:700;font-size:19px;color:var(--oro);text-shadow:0 1px 8px #000}
+#listo{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:8px;padding:0 20px calc(var(--inf) + 22px);background:linear-gradient(transparent calc(100% - 300px),rgba(12,22,24,.85))}
+#lugar{margin:0;text-align:center;text-wrap:balance;font:800 27px/1.12 Alegreya,Georgia,serif;text-shadow:0 1px 10px #000}
+.toca{margin:0 0 10px;font-size:17px;text-shadow:0 1px 8px #000}
+.fila{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.fila .pildora{min-height:54px;border-radius:27px}
+#hallado{margin:0;text-align:center;text-wrap:balance;padding:12px 24px;border-radius:12px;background:var(--oro);color:var(--tinta);font:800 27px/1.1 Alegreya,Georgia,serif}
+[data-modo=encontrada] #hallado{animation:brinca .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes brinca{from{transform:scale(.6)}}
+
+/* la historia */
+#historia{display:flex;flex-direction:column;justify-content:flex-end;padding:0 var(--der) 0 var(--izq);background:linear-gradient(transparent calc(100% - 330px),rgba(12,22,24,.55) calc(100% - 210px),rgba(12,22,24,.86))}
+#dicho{padding:0 22px 8px;max-width:600px;width:100%;margin:0 auto;text-align:center;transition:transform .35s}
+/* versiculos como letra de cancion */
+#marco{height:clamp(120px,19vh,176px);overflow:hidden;-webkit-mask:linear-gradient(transparent,#000 26%,#000 74%,transparent);mask:linear-gradient(transparent,#000 26%,#000 74%,transparent)}
+#letra{transition:transform .55s cubic-bezier(.3,.9,.3,1);will-change:transform}
+#letra p{margin:0;padding:5px 0;font:800 clamp(21px,6vw,27px)/1.16 Alegreya,Georgia,serif;text-wrap:balance;color:rgba(246,238,220,.34);transform:scale(.84);transition:transform .45s,color .45s;text-shadow:0 1px 8px rgba(0,0,0,.75)}
+#letra .paso{color:rgba(246,238,220,.24)}#letra .sigue{color:rgba(246,238,220,.18)}
+#letra .suena{transform:none;color:rgba(246,238,220,.5)}#letra .entera{color:var(--papel)}
+#letra .suena span{transition:color .18s,text-shadow .18s}
+#letra .suena .ya{color:var(--papel)}#letra .suena .ahora{color:var(--oro);text-shadow:0 0 16px rgba(255,190,60,.6),0 1px 8px #000}
+#dato{margin:2px 0 0;color:var(--oro);font-weight:700;font-size:15px;text-wrap:balance;text-shadow:0 1px 6px rgba(0,0,0,.9)}
+#dato:empty{display:none}
+#mandos{display:grid;grid-template-columns:1fr auto auto auto 1fr;align-items:center;gap:10px;padding:0 18px calc(var(--inf) + 6px);max-width:620px;width:100%;margin:0 auto;transition:opacity .35s,transform .35s}
+#mandos button{width:48px;height:48px;display:grid;place-items:center;border-radius:50%}
+#mandos svg{width:24px}
+#mandos #jugar{width:58px;height:58px;background:var(--papel);color:var(--tinta)}
+#jugar svg{width:26px;fill:currentColor;stroke:none}
+#jugar .s{display:none}.pausa #jugar .s{display:block}.pausa #jugar .p{display:none}
+#mandos #numero{width:auto;justify-self:start;padding:0 16px;border-radius:26px;background:rgba(246,238,220,.16);font:800 17px/1 Alegreya,Georgia,serif}
+#voz{justify-self:end}.mudo #voz .on{display:none}#voz .off{display:none}.mudo #voz .off{display:block}
+.limpia[data-modo=historia]:not(.pausa) #mandos{opacity:0;pointer-events:none;transform:translateY(20px)}
+.limpia[data-modo=historia]:not(.pausa) #dicho{transform:translateY(46px)}
+#girar{position:fixed;top:calc(var(--sup) - 4px);right:calc(var(--der) + 14px);z-index:2;width:48px;height:48px;display:grid;place-items:center;border-radius:50%;background:rgba(12,22,24,.45);opacity:0;pointer-events:none;transition:opacity .35s}#girar svg{width:24px}
+[data-modo=historia]:not(.limpia) #girar,[data-modo=historia].pausa #girar,[data-modo=buscar] #girar,[data-modo=lista] #girar{opacity:1;pointer-events:auto}
+#perdida{position:fixed;inset:auto 0 47%;margin:auto;width:fit-content;padding:11px 20px;border-radius:24px;background:rgba(12,22,24,.86);font-weight:700;font-size:18px;opacity:0;transition:opacity .3s .5s;pointer-events:none}
+.perdida #perdida{opacity:1}
+
+/* pasar la hoja */
+#pasar{justify-content:flex-end;gap:16px}
+#libro{width:150px;height:96px;position:relative;perspective:600px;margin-bottom:6px}
+#libro i{position:absolute;top:0;width:75px;height:96px;background:repeating-linear-gradient(#0000 0 9px,#8a6a4c66 9px 11px) 9px 12px/57px 72px no-repeat,var(--papel);border-radius:3px}
+#libro i:nth-child(1){left:0}#libro i:nth-child(2){right:0}
+#libro i:nth-child(3){right:0;transform-origin:left;animation:hoja 2s ease-in-out infinite;background-color:#fff8e8}
+@keyframes hoja{0%,15%{transform:none}75%,100%{transform:rotateY(-178deg)}}
+#pasaA{margin:0;color:var(--oro);font-weight:700;font-size:18px}
+
+/* indice */
+#indice{position:fixed;inset:0;z-index:5;display:flex;align-items:flex-end;background:rgba(0,0,0,.45)}
+#panel{position:relative;width:100%;max-height:80%;overflow-y:auto;background:var(--tinta);border-radius:20px 20px 0 0;padding:22px 20px calc(var(--inf) + 12px)}
+#panel h2{margin:0 0 12px;font:800 25px/1 Alegreya,Georgia,serif}
+#cerrar{position:absolute;right:12px;top:10px;width:48px;height:48px;display:grid;place-items:center}#cerrar svg{width:24px}
+#deHoja{margin-top:18px}
+#lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:8px}
+#lista h3{grid-column:1/-1;margin:6px 0 0;font-size:16px;color:#c9bfa8}
+#lista button{height:50px;border-radius:10px;border:1.5px solid #4a5a5c;font:500 19px/1 Alegreya,Georgia,serif}
+#lista [aria-current]{background:var(--oro);border-color:var(--oro);color:var(--tinta);font-weight:800}
+#historias{display:grid;gap:10px}
+#historias details{border-radius:14px;background:rgba(246,238,220,.08)}
+#historias summary{display:flex;justify-content:space-between;align-items:baseline;gap:12px;min-height:56px;padding:16px 18px;list-style:none;font:800 21px/1.15 Alegreya,Georgia,serif;cursor:pointer}
+#historias summary::-webkit-details-marker{display:none}
+#historias summary span{flex:none;font:500 15px/1 Alegreya,Georgia,serif;color:#c9bfa8}
+#historias details>div{display:grid;gap:8px;padding:0 10px 10px}
+#historias button{display:flex;justify-content:space-between;align-items:baseline;gap:12px;min-height:52px;padding:13px 16px;border-radius:12px;background:var(--rojo);text-align:start}
+#historias b{font:800 19px/1.15 Alegreya,Georgia,serif}
+#historias button span{flex:none;font-size:15px}
+#libros{display:grid;gap:8px}#libros .caps{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:8px;padding:0 12px 12px}
+#libros details{border-radius:14px;background:rgba(246,238,220,.08)}#libros summary{display:flex;justify-content:space-between;align-items:center;min-height:50px;padding:0 18px;list-style:none;font:800 19px/1.1 Alegreya,Georgia,serif;cursor:pointer}#libros summary::-webkit-details-marker{display:none}#libros summary span{font:500 15px/1 Alegreya,Georgia,serif;color:#c9bfa8}
+#libros button{height:48px;border-radius:10px;border:1.5px solid #4a5a5c;font:500 18px/1 Alegreya,Georgia,serif}
+#panel h2:not(:first-of-type){margin-top:22px}
+#orienta{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;min-height:56px;font-weight:700}#giros{display:flex;gap:6px}#giros button{min-height:44px;padding:0 14px;border-radius:22px;background:rgba(246,238,220,.14);font-weight:700;font-size:15px}#giros [aria-pressed=true]{background:var(--oro);color:var(--tinta)}
+#sinHistoria{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:56px;margin-top:14px;text-align:start}
+#voces{display:flex;align-items:center;justify-content:space-between;min-height:56px;font-weight:700}
+#voces button{width:52px;height:48px;display:grid;place-items:center;border-radius:24px;background:rgba(246,238,220,.14)}#voces svg{width:22px}
+#sinHistoria i{flex:none;width:52px;height:30px;border-radius:15px;background:#46565a;position:relative;transition:background .2s}
+#sinHistoria i::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:var(--papel);transition:transform .2s}
+#sinHistoria[aria-pressed=true] i{background:var(--oro)}#sinHistoria[aria-pressed=true] i::after{transform:translateX(22px)}
+
+/* privacidad y versiones nuevas */
+#promesa{position:fixed;inset:0;z-index:7;overflow-y:auto;background:#17504c;padding:calc(var(--sup) + 10px) calc(var(--der) + 28px) calc(var(--inf) + 20px) calc(var(--izq) + 28px);display:flex;flex-direction:column;align-items:center}
+#promesa>div{margin:auto;max-width:430px;display:grid;gap:18px}#promesa h2{margin:0;font:800 clamp(32px,9vw,42px)/1.05 Alegreya,Georgia,serif}#promesa p{margin:0;font-size:18px}#promesa .oro{margin-top:8px}
+#nuevo{position:fixed;left:calc(var(--izq) + 14px);right:calc(var(--der) + 14px);top:calc(var(--sup) + 4px);z-index:4;max-width:520px;margin:0 auto;padding:16px 18px;border-radius:18px;background:var(--papel);color:var(--tinta);box-shadow:0 8px 30px #0008}
+#nuevoT{margin:0;font:800 21px/1.15 Alegreya,Georgia,serif}#nuevoD{margin:4px 0 0;font-size:16px}#nuevoD:empty{display:none}#nuevo .fila{justify-content:flex-start;margin-top:12px}#nuevo button{min-height:46px;padding:0 20px;border-radius:23px;font-weight:700;font-size:16px}#nuevoSi{background:var(--rojo);color:#fff}#nuevoNo{box-shadow:inset 0 0 0 1.5px #14201f55}
+#nuevoB{display:block;height:8px;margin-top:12px;border-radius:4px;background:linear-gradient(90deg,var(--rojo) var(--p,0%),#14201f22 0)}
+#tuApp .renglon{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:56px;font-weight:700}#busca{min-height:44px;padding:0 18px;border-radius:22px;background:rgba(246,238,220,.14);font-weight:700;font-size:15px}
+.llave{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:56px;text-align:start}.llave i{flex:none;width:52px;height:30px;border-radius:15px;background:#46565a;position:relative;transition:background .2s}.llave i::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:var(--papel);transition:transform .2s}.llave[aria-pressed=true] i{background:var(--oro)}.llave[aria-pressed=true] i::after{transform:translateX(22px)}
+#datos p{margin:0 0 10px;font-size:16px;color:#d9cfb8}
+
+/* sin permiso de camara */
+#permiso{display:none;position:fixed;inset:0;z-index:6;background:#17504c;padding:var(--sup) 28px calc(var(--inf) + 20px);flex-direction:column;align-items:center;justify-content:center;gap:22px;text-align:center}
+.sinCamara #permiso{display:flex}
+#permiso img{width:min(58vw,240px);border-radius:28px}
+#motivo{margin:0;max-width:21em;font-size:19px}
+#permitir{min-height:54px;padding:0 28px;border-radius:27px;background:var(--rojo);font-weight:700;font-size:19px}
+@media(orientation:landscape){
+#buscar,#pasar{justify-content:space-between;padding-left:calc(var(--izq) + 20px);padding-right:calc(var(--der) + 20px)}#pasar{justify-content:flex-end;gap:8px}#mira{width:auto;height:50vh}h1{font-size:28px}.pie{gap:10px}
+#historia{flex-direction:row;align-items:flex-end;justify-content:space-between;gap:12px;padding:0 calc(var(--der) + 14px) max(8px,var(--abajo,0px)) calc(var(--izq) + 14px);background:linear-gradient(transparent calc(100% - 170px),rgba(12,22,24,.6) calc(100% - 100px),rgba(12,22,24,.88))}
+#dicho{flex:1;max-width:none;margin:0;padding:0 6px 4px;text-align:left}#marco{height:clamp(84px,27vh,120px)}#letra p{font-size:clamp(19px,5.6vh,25px);transform-origin:left;text-wrap:wrap}#dato{font-size:14px}
+#mandos{flex:none;width:auto;margin:0;padding:0 0 6px;gap:6px;grid-template-columns:repeat(5,auto)}#mandos #jugar{width:52px;height:52px}
+.limpia[data-modo=historia]:not(.pausa) #dicho{transform:none}.limpia[data-modo=historia]:not(.pausa) #mandos{position:absolute;right:calc(var(--der) + 14px);bottom:8px}.limpia[data-modo=historia]:not(.pausa) #dicho{text-align:center}.limpia[data-modo=historia]:not(.pausa) #letra p{transform-origin:center}
+#panel{max-height:92%;width:min(680px,100%);margin:0 auto;padding-left:calc(var(--izq) + 20px);padding-right:calc(var(--der) + 20px)}#indice{justify-content:center}#perdida{bottom:52%}}
+@media(min-width:700px) and (min-height:700px){#dicho,#mandos{max-width:760px}#letra p{font-size:32px}#marco{height:210px}#panel{width:min(760px,100%);margin:0 auto}#indice{justify-content:center}}
+@media(max-height:640px) and (orientation:portrait){#marco{height:108px}#letra p{font-size:20px}h1{font-size:34px}.aviso{font-size:20px}}
+@media(max-width:340px){#mandos{gap:4px;padding-left:10px;padding-right:10px}#letra p{font-size:19px}#mandos button{width:44px}}
+@media(prefers-reduced-motion:reduce){#mira,#hallado,#libro i:nth-child(3){animation:none!important}}
+</style>
+</head>
+<body>
+<canvas id="escena" role="img" aria-label="La cámara muestra tu Biblia"></canvas>
+<video id="video" playsinline muted></video>
+
+<section class="capa" id="buscar">
+  <h1>AR Bible</h1>
+  <svg id="mira" viewBox="0 0 340 250" aria-hidden="true"><path d="M8 46V14a6 6 0 0 1 6-6h32M294 8h32a6 6 0 0 1 6 6v32M332 204v32a6 6 0 0 1-6 6h-32M46 242H14a6 6 0 0 1-6-6v-32"/><path class="d" d="M170 26v198"/></svg>
+  <div class="pie"><p class="aviso" id="pista" aria-live="polite"></p><button id="verHistorias" class="pildora">Historias</button></div>
+</section>
+
+<section class="capa" id="encontrada"><div><p id="hallado"></p><p id="historiaAqui"></p></div></section>
+
+<section class="capa" id="listo"><p id="lugar"></p><p class="toca">Toca un versículo para escucharlo</p><div class="fila"><button id="leerDesde" class="oro"></button><button id="masLista" class="pildora">Más</button></div></section>
+
+<section class="capa" id="historia">
+  <div id="dicho" aria-live="polite"><div id="marco"><div id="letra"></div></div><p id="dato"></p></div>
+  <div id="mandos">
+    <button id="numero" aria-label="Elegir versículo"></button>
+    <button id="antes" aria-label="Versículo anterior"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button>
+    <button id="jugar" aria-label="Pausa"><svg class="p" viewBox="0 0 24 24"><rect x="5.500" y="4" width="4.500" height="16" rx="1"/><rect x="14" y="4" width="4.500" height="16" rx="1"/></svg><svg class="s" viewBox="0 0 24 24"><path d="M7 4.200v15.600L20 12z"/></svg></button>
+    <button id="despues" aria-label="Versículo siguiente"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+    <button id="voz" aria-label="Sonido" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="on" d="M15.500 9a4.300 4.300 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="off" d="m16 9.500 5 5m0-5-5 5"/></svg></button>
+  </div>
+</section>
+
+<button id="girar" aria-label="Girar la pantalla"><svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="13" rx="1.500"/><path d="M4 12a8 8 0 0 0 5 8.500M20 12a8 8 0 0 1-5 8.500M9 20.500l-1-3M15 20.500l1-3"/></svg></button>
+<section class="capa" id="pasar"><div id="libro" aria-hidden="true"><i></i><i></i><i></i></div><p class="aviso" id="pista2" aria-live="polite"></p><p id="pasaA"></p><button id="aqui" class="pildora" hidden>Leer esta página</button></section>
+<p id="perdida">Apunta a tu Biblia</p>
+
+<div id="indice" hidden><div id="panel" role="dialog" aria-label="Versículos e historias">
+  <button id="cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
+  <div id="deHoja"><h2>En esta hoja</h2><div id="lista"></div></div>
+  <h2>Historias en AR</h2><div id="historias"></div>
+  <h2>Toda la Biblia</h2><div id="libros"></div>
+  <div id="orienta"><span>Pantalla</span><div id="giros"><button data-n="0">Automática</button><button data-n="1">Vertical</button><button data-n="2">Horizontal</button></div></div>
+  <button id="sinHistoria" aria-pressed="false"><span>Solo leer, sin historias</span><i></i></button>
+  <div id="voces" hidden><button id="vozA" aria-label="Voz anterior"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button><span id="vozN"></span><button id="vozZ" aria-label="Voz siguiente"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div>
+  <div id="tuApp" hidden><div class="renglon"><span id="cual"></span><button id="busca">Buscar actualización</button></div><button id="avisa" class="llave" aria-pressed="true"><span>Avisarme de versiones nuevas</span><i></i></button></div>
+  <div id="datos"><h2>Tus datos son tuyos</h2><p>La imagen de la cámara se usa en el momento y no se guarda. No hay cuentas, anuncios, estadísticas ni base de datos.</p><p>En tu teléfono solo quedan tus ajustes: la voz, la pantalla y la calidad del dibujo. Se borran al desinstalar.</p><p>La app solo puede conectarse a GitHub, para buscar y bajar versiones nuevas. Como cualquier página, GitHub ve la dirección IP de quien se conecta.</p></div>
+</div></div>
+
+<aside id="nuevo" role="status" hidden><p id="nuevoT"></p><p id="nuevoD"></p><i id="nuevoB" hidden></i><div class="fila"><button id="nuevoSi" hidden></button><button id="nuevoNo">Después</button></div></aside>
+<div id="promesa" role="dialog" aria-label="Tus datos son tuyos" hidden><div><h2>Tus datos son tuyos</h2><p>La cámara trabaja solo dentro de tu teléfono. No se guardan fotos ni lo que lees.</p><p>No hay cuentas, anuncios ni base de datos. No sabemos quién eres.</p><p id="promesaRed">La app solo se conecta a GitHub, una vez al día, para saber si hay una versión nueva. Lo puedes apagar en el menú.</p><button id="promesaSi" class="oro">Entendido, abrir mi Biblia</button></div></div>
+<div id="permiso"><img src="iconos/icono-512.png" alt=""><p id="motivo"></p><button id="permitir">Permitir la cámara</button></div>
+
+<script src="three.min.js"></script>
+<script src="pintor.js"></script>
+<script src="figuras.js"></script>
+<script src="muneco.js"></script>
+<script src="gente.js"></script>
+<script src="teatro.js"></script>
+<script src="director.js"></script>
+<script src="historias/david/guion.js"></script>
+<script src="historias/david/puesta.js"></script>
+<script src="historias/1-ley.js"></script>
+<script src="historias/2-reinos.js"></script>
+<script src="historias/3-profetas.js"></script>
+<script src="historias/4-jesus.js"></script>
+<script src="historias/5-iglesia.js"></script>
+<script src="seguidor.js"></script>
+<script src="lector.js"></script>
+<script src="camara.js"></script>
+<script src="novedades.js"></script>
+<script src="motor.js"></script>
+</body>
+</html>

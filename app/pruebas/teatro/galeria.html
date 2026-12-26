@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><title>Galería</title><style>body{margin:0;background:#cfc7b4}canvas{display:block}</style><body>
+<script src="three.min.js"></script><script src="pintor.js"></script><script src="figuras.js"></script><script src="muneco.js"></script><script src="gente.js"></script>
+<script>
+Pintor.sincrono = true; const ren = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); document.body.append(ren.domElement); ren.outputEncoding = THREE.sRGBEncoding; ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap; ren.setClearColor('#efe6d2');
+window.errores = []; addEventListener('error', e => errores.push(e.message + ' ' + e.lineno));
+// gente(['hombre:habla', ...], columnas)
+function gente(L, col = 8, t = 1.7) { const fil = Math.ceil(L.length / col), W = innerWidth, H = Math.round(W * fil * 2.25 / (col * 1.5)); ren.setSize(W, H); const mundo = new THREE.Scene(), cam = new THREE.OrthographicCamera(0, col * 1.5, fil * 2.25, 0, -20, 20), cielo = new THREE.HemisphereLight(Papel.lin('#fff4e0'), Papel.lin('#6f8a80'), .62), sol = new THREE.DirectionalLight(Papel.lin('#ffe9c4'), .78); sol.position.set(-5, 11, 7); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); Object.assign(sol.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20 }); mundo.add(cielo, sol);
+  const fondo = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshLambertMaterial({ color: Papel.lin('#f3ead6') })); fondo.position.z = -.4; fondo.receiveShadow = true; mundo.add(fondo);
+  L.forEach((s, i) => { const [tipo, gesto, v] = s.split(':'), F = Gente.figura(tipo, +v || i), x = (i % col + .5) * 1.5, y = (fil - 1 - (i / col | 0)) * 2.25 + .12; if (F.cosa) { const m = Papel.malla(F.geo), b = (F.geo.computeBoundingBox(), F.geo.boundingBox), e = Math.min(1, 1.35 / (b.max.x - b.min.x), 1.95 / (b.max.y - b.min.y)); m.scale.setScalar(e); m.position.set(x - (b.max.x + b.min.x) / 2 * e, y - b.min.y * e, 0); mundo.add(m); return; }
+    const { m, h } = Muneco.cuerpo(F.geo), g = gesto || 'quieto', e = { anda: g === 'anda' ? 1 : 0, paso: t * 1.35 + i * .3, habla: g === 'habla' ? 1 : 0, dobla: g === 'dobla' ? 1 : 0, cae: 0, gestos: { [g]: 1 }, lleva: F.lleva ? (['bebe', 'cantaro', 'cesta', 'arpa', 'cordero', 'libro'].includes(F.lleva) ? 2 : 1) : 0 }; Muneco.posar(h, t + i * .37, i, e); m.position.set(x, y, 0); m.scale.setScalar(F.esc); mundo.add(m); });
+  ren.render(mundo, cam); return errores.join('|') || L.length + ' figuras'; }
+</script>

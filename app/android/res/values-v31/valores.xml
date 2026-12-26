@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Tema" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/mesa</item>
+        <item name="android:statusBarColor">@color/mesa</item>
+        <item name="android:navigationBarColor">#17504C</item>
+        <item name="android:colorAccent">#B3262E</item>
+        <item name="android:windowSplashScreenBackground">@color/mesa</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/icono_frente</item>
+    </style>
+</resources>

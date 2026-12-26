@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>AR Bible: la historia sale de tu Biblia</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="App gratis para Android. Apunta tu celular a tu Biblia impresa: reconoce la página, subraya lo que lee y levanta la escena de cada versículo.">
+<meta property="og:title" content="AR Bible"><meta property="og:description" content="Apunta tu celular a tu Biblia y mira la historia salir de la hoja. Gratis para Android."><meta property="og:type" content="website"><meta property="og:url" content="https://gaelcmora.github.io/ARBible/"><meta property="og:image" content="https://gaelcmora.github.io/ARBible/img/portada.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#17504c">
+<link rel="icon" href="app/iconos/icono-192.png">
+<link rel="stylesheet" href="app/letras.css">
+<style>
+:root{--mesa:#17504c;--fondo:#0f3c3a;--papel:#fbf5e6;--tinta:#14201f;--oro:#ffcf4d;--rojo:#b3262e;--menta:#cfe6df;--titulo:Alegreya,Georgia,serif;--lado:clamp(20px,5vw,72px)}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{background:var(--mesa);color:var(--papel);font:500 18px/1.55 "Alegreya Sans",system-ui,sans-serif;overflow-x:hidden}
+h1,h2,h3{font-family:var(--titulo);font-weight:800;line-height:1.04;text-wrap:balance}
+p{text-wrap:pretty}
+a{color:inherit}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--oro);outline-offset:3px;border-radius:6px}
+.salta{position:absolute;left:-999px}.salta:focus{left:12px;top:12px;background:var(--papel);color:var(--tinta);padding:10px 16px;z-index:9}
+
+.barra{display:flex;align-items:center;gap:28px;padding:16px var(--lado);position:relative;z-index:3}
+.marca{display:flex;align-items:center;gap:12px;font:800 25px/1 var(--titulo);text-decoration:none;margin-right:auto}
+.marca img{width:44px;height:44px;border-radius:11px;box-shadow:0 2px 8px #0005}
+.barra nav{display:flex;gap:24px}.barra nav a{text-decoration:none;padding:10px 0}.barra nav a:hover{text-decoration:underline;text-underline-offset:5px}
+.boton{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 28px;border-radius:28px;background:var(--oro);color:var(--tinta);font-weight:700;font-size:19px;text-decoration:none;border:0;cursor:pointer;box-shadow:0 5px 0 #b98a1e,0 12px 26px #0004;transition:transform .12s,box-shadow .12s}
+.boton:hover{transform:translateY(-1px)}.boton:active{transform:translateY(4px);box-shadow:0 1px 0 #b98a1e}
+.barra .boton{min-height:46px;padding:0 20px;font-size:17px;box-shadow:0 3px 0 #b98a1e}
+
+/* el teatro */
+.escenario{position:relative;display:grid;grid-template-columns:minmax(330px,5fr) 8fr;align-items:center;min-height:min(860px,calc(100vh - 78px));padding:0 0 40px var(--lado)}
+.dicho{position:relative;z-index:2;padding-bottom:60px}
+h1{font-size:clamp(40px,5vw,74px)}
+.dicho>p{margin:20px 0 28px;max-width:27em;font-size:clamp(18px,1.45vw,21px);color:var(--menta)}
+.junto{margin-top:16px;font-size:16px;color:var(--menta)}
+.vista{position:relative;height:min(780px,calc(100vh - 90px));min-height:520px}
+.vista canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
+.vista::after{content:"";position:absolute;inset:auto 0 0;height:250px;background:linear-gradient(transparent,#17504cd9 55%,var(--mesa));pointer-events:none}
+.letra{z-index:1;position:absolute;left:0;right:0;bottom:92px;text-align:center;pointer-events:none;padding:0 20px}
+.letra p{font:800 clamp(22px,2.4vw,33px)/1.15 var(--titulo);text-shadow:0 2px 12px #06201fcc,0 0 3px #06201f;text-wrap:balance;min-height:2.3em;display:grid;align-content:end;justify-content:center}
+.letra span{opacity:.62;transition:opacity .15s,color .15s}.letra .ya{opacity:1}.letra .ahora{opacity:1;color:var(--oro)}
+.elige{z-index:1;position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:7px;border-radius:32px;background:var(--papel);color:var(--tinta);box-shadow:0 10px 30px #0006;max-width:calc(100% - 24px)}
+.elige select{height:48px;border:0;background:transparent;border-radius:24px;padding:0 8px;font-weight:700;cursor:pointer;min-width:0}
+.elige select:hover{background:#0000000d}#libro{max-width:158px;padding-left:16px}
+.elige button{height:48px;padding:0 20px;border:0;border-radius:24px;background:var(--rojo);color:#fff;font-weight:700;cursor:pointer;white-space:nowrap}
+.espera{position:absolute;inset:0;display:grid;place-items:center;color:var(--menta);transition:opacity .5s}.listo .espera{opacity:0;visibility:hidden}
+
+/* papel */
+.papel{position:relative;background:var(--papel);color:var(--tinta);padding:40px var(--lado) clamp(64px,8vw,120px)}
+.cerros{display:block;width:100%;height:clamp(60px,9vw,130px);margin-bottom:-1px;position:relative;z-index:1}
+h2{font-size:clamp(32px,4vw,56px)}
+.pasos{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(24px,4vw,64px);margin-top:56px;padding:0;list-style:none;max-width:1240px}
+.pasos li:nth-child(2){margin-top:56px}.pasos li:nth-child(3){margin-top:112px}
+.cel{display:block;width:100%;height:auto;max-width:300px;aspect-ratio:600/1233;object-fit:cover;border-radius:34px;border:9px solid #14201f;background:#14201f;box-shadow:0 26px 50px -18px #14201f88}
+.pasos h3{font-size:29px;margin:26px 0 6px}.pasos p{max-width:24em}
+
+.escenas{background:var(--fondo);padding:clamp(64px,8vw,120px) var(--lado)}
+.escenas>p{margin:14px 0 40px;max-width:36em;color:var(--menta)}
+.muro{display:grid;grid-template-columns:repeat(12,1fr);grid-auto-rows:clamp(210px,24vw,360px);gap:14px}
+.muro button{position:relative;grid-column:span 4;border:0;padding:0;border-radius:16px;overflow:hidden;cursor:pointer;background:#0a2b2a}
+.muro button:nth-child(1),.muro button:nth-child(6){grid-column:span 8}
+.muro img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s}.muro button:hover img{transform:scale(1.035)}
+.muro span{position:absolute;inset:auto 0 0;padding:44px 18px 14px;text-align:left;background:linear-gradient(transparent,#071f1ee6);font:800 21px/1.15 var(--titulo);color:var(--papel)}.muro small{display:block;font:500 16px/1.3 "Alegreya Sans",sans-serif;color:var(--menta)}
+.escenas .pie{margin-top:30px}
+
+.datos{padding-top:clamp(64px,8vw,110px);display:grid;grid-template-columns:5fr 7fr;gap:clamp(32px,6vw,96px)}
+.datos dl{display:grid;gap:26px}.datos dt{font:800 25px/1.15 var(--titulo)}.datos dd{margin:4px 0 0;max-width:36em}
+
+.bajar{padding:clamp(64px,8vw,110px) var(--lado);display:grid;grid-template-columns:1fr 1fr;gap:clamp(32px,6vw,96px);align-items:start}
+.versiones{display:grid;gap:18px;margin-top:28px}
+.version{padding:24px;border-radius:20px;background:#0f3c3a}.version.buena{background:var(--papel);color:var(--tinta)}
+.version h3{font-size:27px;margin-bottom:6px}.version p{margin-bottom:18px;max-width:32em}
+.version .boton.leve{background:transparent;color:var(--papel);box-shadow:inset 0 0 0 2px var(--menta)}
+.bajar ol{margin:24px 0 0;padding-left:1.3em;display:grid;gap:14px;max-width:32em}.bajar li::marker{font-weight:700;color:var(--oro)}
+.bajar h3{font-size:29px}
+
+.dudas details{border-top:1.5px solid #14201f2e;max-width:860px}.dudas details:last-of-type{border-bottom:1.5px solid #14201f2e}
+.dudas summary{padding:20px 40px 20px 0;font:800 22px/1.2 var(--titulo);cursor:pointer;list-style:none;position:relative}.dudas summary::-webkit-details-marker{display:none}
+.dudas summary::after{content:"";position:absolute;right:8px;top:50%;width:11px;height:11px;border:solid var(--rojo);border-width:0 3px 3px 0;transform:translateY(-70%) rotate(45deg);transition:transform .2s}.dudas [open] summary::after{transform:translateY(-30%) rotate(-135deg)}
+.dudas details p{padding:0 0 22px;max-width:42em}.dudas h2{margin-bottom:32px}
+
+footer{padding:clamp(56px,7vw,96px) var(--lado) 48px;display:grid;gap:26px;justify-items:center;text-align:center}
+footer h2{max-width:15em}footer p{color:var(--menta);max-width:44em;font-size:16px}
+@media(max-width:1000px){.barra nav{display:none}.escenario{grid-template-columns:1fr;padding:0;min-height:0}.dicho{padding:14px var(--lado) 0;text-align:left}.dicho>p{margin:14px 0 20px}.vista{height:clamp(520px,128vw,780px);min-height:0}.datos,.bajar{grid-template-columns:1fr}.pasos{grid-template-columns:1fr;gap:52px}.pasos li:nth-child(n){margin-top:0;display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:4px 22px;align-content:center}.pasos .cel{grid-row:1/4;border-width:6px;border-radius:24px}.pasos h3{margin:auto 0 0;align-self:end;font-size:25px}.muro{grid-auto-rows:44vw}.muro button:nth-child(n){grid-column:span 6}.muro button:nth-child(1){grid-column:span 12}.muro span{font-size:18px;padding:36px 12px 10px}}
+@media(max-width:520px){.barra{padding:12px var(--lado)}.marca{font-size:22px}.barra .boton{padding:0 16px}.dicho .boton{width:100%}.elige{left:12px;right:12px;transform:none;max-width:none}.elige select{flex:1;padding:0 2px}#libro{flex:2.2;max-width:none;padding-left:12px}.elige button{padding:0 16px}.letra{bottom:86px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body>
+<a class="salta" href="#contenido">Ir al contenido</a>
+<header class="barra"><a class="marca" href="#"><img src="app/iconos/icono-192.png" alt="" width="44" height="44">AR Bible</a>
+<nav aria-label="Principal"><a href="#como">Cómo funciona</a><a href="#escenas">Escenas</a><a href="#dudas">Preguntas</a></nav><a class="boton" href="#descargar">Descargar</a></header>
+<main id="contenido">
+<section class="escenario" id="inicio">
+  <div class="dicho"><h1>La historia sale de tu propia Biblia.</h1>
+  <p>Apunta tu celular a tu Biblia impresa. AR Bible encuentra la página, la lee en voz alta, subraya cada palabra y levanta la escena del versículo sobre la hoja.</p>
+  <a class="boton" href="#descargar">Descargar para Android</a><p class="junto">Gratis, sin anuncios y sin cuenta.</p></div>
+  <div class="vista" id="vista"><canvas id="teatro" aria-label="Una Biblia abierta de la que se levanta la escena del versículo elegido"></canvas><div class="espera" id="espera">Abriendo la Biblia…</div>
+    <div class="letra" aria-live="off"><p id="letra"></p></div>
+    <form class="elige" id="elige" aria-label="Elige un versículo"><select id="libro" aria-label="Libro"></select><select id="cap" aria-label="Capítulo"></select><select id="ver" aria-label="Versículo"></select><button>Ver escena</button></form></div>
+</section>
+
+<svg class="cerros" viewBox="0 0 1440 130" preserveAspectRatio="none" aria-hidden="true"><path d="M0 130V74C180 10 330 20 520 66s330 40 500-6 300-40 420 4v66z" fill="#5d8a55"/><path d="M0 130V96c160-40 300-34 470-8s320 26 520-8 330-26 450 0v50z" fill="#86a85a"/><path d="M0 130v-16c240-26 420-18 640-4s460 6 800-10v30z" fill="#fbf5e6"/></svg>
+<section class="papel" id="como"><h2>Abre, apunta y escucha</h2>
+  <ol class="pasos">
+    <li><img class="cel" src="img/paso-1.webp" alt="La app encuentra la página en una Biblia abierta" width="600" height="1233" loading="lazy"><h3>Abre tu Biblia donde quieras</h3><p>No hay que escanear nada ni acomodar esquinas. La app reconoce la página por su texto.</p></li>
+    <li><img class="cel" src="img/paso-2.webp" alt="El versículo subrayado mientras la voz lo lee" width="600" height="1233" loading="lazy"><h3>Sigue la lectura</h3><p>La voz lee y el marcador avanza palabra por palabra sobre tu hoja, con la letra en pantalla como en una canción.</p></li>
+    <li><img class="cel" src="img/paso-3.webp" alt="La escena de David y Goliat levantada sobre la hoja" width="600" height="1233" loading="lazy"><h3>Mira la escena levantarse</h3><p>Los personajes entran cuando el texto los nombra. Al terminar la hoja, pásala y la historia sigue.</p></li>
+  </ol></section>
+
+<section class="escenas" id="escenas"><h2>Los 31,084 versículos tienen escena</h2><p>También las cartas, los salmos, las leyes y hasta las genealogías. Hay 242 historias armadas a mano; el resto se arma leyendo lo que dice cada versículo. Toca una para verla en la Biblia de arriba.</p>
+  <div class="muro" id="muro"></div><p class="pie"><a href="https://github.com/GaelCMora/ARBible/blob/main/HISTORIAS.md">Ver la lista de las 242 historias</a></p></section>
+
+<section class="papel datos"><h2>Hecha para que abras tu Biblia, no para reemplazarla</h2>
+  <dl><div><dt>Tus datos son tuyos</dt><dd>La cámara trabaja solo dentro de tu celular y no se guarda nada de lo que ve. No hay cuentas, estadísticas ni base de datos. <a href="privacidad.html">Así cuidamos tu privacidad</a></dd></div>
+  <div><dt>Se actualiza desde GitHub, si tú quieres</dt><dd>La app te avisa cuando hay una versión nueva y la baja de este mismo repositorio. Nunca instala nada sin preguntarte.</dd></div>
+  <div><dt>Diez voces que leen sin conexión</dt><dd>Vienen dentro de la versión completa. Eliges la que más te guste en el menú.</dd></div>
+  <div><dt>Vertical u horizontal</dt><dd>La escena se acomoda sola para que siempre la veas, aunque te acerques a leer letra pequeña.</dd></div>
+  <div><dt>Reina-Valera 1909</dt><dd>El texto que lee es de dominio público, con la ortografía al día. Son los 66 libros.</dd></div></dl></section>
+
+<section class="bajar" id="descargar"><div><h2>Descarga AR Bible</h2><div class="versiones">
+  <div class="version buena"><h3>Completa</h3><p>Con las diez voces nuevas. Pesa 167 MB y es para celulares recientes, con Android 8 o más nuevo y 4 GB de memoria.</p><a class="boton" href="https://github.com/GaelCMora/ARBible/releases/latest/download/ar-bible.apk">Descargar completa</a></div>
+  <div class="version"><h3>Ligera</h3><p>Las mismas escenas en 14 MB. Lee con la voz de tu teléfono y sirve también en celulares más viejos.</p><a class="boton leve" href="https://github.com/GaelCMora/ARBible/releases/latest/download/ar-bible-ligera.apk">Descargar ligera</a></div></div></div>
+  <div><h3>Cómo instalarla</h3><ol><li>Abre esta página en tu celular Android y descarga una de las dos versiones.</li><li>Toca el archivo descargado. Android te pedirá permitir apps de tu navegador, porque no viene de la tienda: acéptalo solo para esta instalación.</li><li>Abre AR Bible, permite la cámara y apunta a tu Biblia con buena luz, desde arriba y con las dos páginas a la vista.</li></ol></div></section>
+
+<svg class="cerros" viewBox="0 0 1440 130" preserveAspectRatio="none" aria-hidden="true"><path d="M0 130V60c220-50 400-30 600 10s420 30 840-30v90z" fill="#c9713f"/><path d="M0 130V92c200-34 380-30 600-6s500 20 840-16v60z" fill="#e2a366"/><path d="M0 130v-14c300-22 520-12 760-2s420 2 680-10v26z" fill="#fbf5e6"/></svg>
+<section class="papel dudas" id="dudas"><h2>Antes de que preguntes</h2>
+  <details open><summary>¿De verdad es gratis?</summary><p>Sí. No tiene compras, anuncios ni registro, y el código está abierto a la vista en GitHub.</p></details>
+  <details><summary>¿Qué datos míos guardan?</summary><p>Ninguno. No hay base de datos donde guardarlos. La app solo se conecta a GitHub para saber si hay una versión nueva, y eso se puede apagar en el menú.</p></details>
+  <details><summary>¿Funciona con cualquier Biblia?</summary><p>Está pensada para Biblias impresas en español de la línea Reina-Valera, de cualquier tamaño y con letra pequeña. Con traducciones de lenguaje muy distinto puede que no reconozca la página.</p></details>
+  <details><summary>Mi Biblia es 1960 y la voz dice palabras un poco distintas</summary><p>Es normal. La voz lee la Reina-Valera 1909, que es libre de derechos. La app igual encuentra tu versículo y lo subraya en tu hoja.</p></details>
+  <details><summary>¿Hay para iPhone?</summary><p>Todavía no. Por ahora solo funciona en Android.</p></details>
+  <details><summary>¿Y si va lenta en mi celular?</summary><p>La app baja sola el detalle de los dibujos cuando nota que va lenta. Si aun así se traba, prueba la versión ligera.</p></details>
+  <details><summary>¿Cómo aparece Dios en las escenas?</summary><p>Como luz, nunca con figura. Los pasajes delicados solo se leen, sin actuarse.</p></details></section>
+</main>
+<footer><h2>Ten tu Biblia a la mano. Lo demás cabe en tu celular.</h2><a class="boton" href="#descargar">Descargar para Android</a><p>Texto: Reina-Valera 1909, dominio público. Voces: Supertonic. Lector de texto: ML Kit de Google. <a href="https://github.com/GaelCMora/ARBible">Código en GitHub</a>. <a href="privacidad.html">Privacidad</a></p></footer>
+
+<script defer src="app/three.min.js"></script><script defer src="app/pintor.js"></script><script defer src="app/figuras.js"></script><script defer src="app/muneco.js"></script><script defer src="app/gente.js"></script><script defer src="app/teatro.js"></script><script defer src="app/director.js"></script><script defer src="app/historias/david/guion.js"></script><script defer src="app/historias/david/puesta.js"></script><script defer src="app/historias/1-ley.js"></script><script defer src="app/historias/2-reinos.js"></script><script defer src="app/historias/3-profetas.js"></script><script defer src="app/historias/4-jesus.js"></script><script defer src="app/historias/5-iglesia.js"></script><script defer src="vitrina.js"></script><script defer src="pagina.js"></script>
+</body></html>
