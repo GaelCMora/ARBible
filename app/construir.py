@@ -18,8 +18,8 @@ from pathlib import Path
 AQUI = Path(__file__).resolve().parent
 WEB, AND, LIBS, SALIDA = AQUI / "web", AQUI / "android", AQUI / "android" / "libs", AQUI / "salida"
 SDK = Path(os.environ.get("ANDROID_HOME") or "E:/android-sdk")
-VERSION, NUMERO = "5.2", 5
-NOVEDADES = "141 historias nuevas hechas a mano, y la voz ya puede leer las palabras impresas en tu propia Biblia."
+VERSION, NUMERO = "5.3", 6
+NOVEDADES = "141 historias nuevas, la voz puede leer las palabras de tu propia Biblia y los avisos de versiones llegan al abrir la app."
 REPO = "https://github.com/GaelCMora/ARBible/releases/download/v"
 LIGERA = "--ligera" in sys.argv  # sin la voz natural: cabe en un mensaje y sirve en celulares mas viejos
 PROCESADORES = ["arm64-v8a", "armeabi-v7a"] if LIGERA else ["arm64-v8a"]

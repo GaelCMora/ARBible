@@ -35,7 +35,7 @@ import java.util.concurrent.Executors;
 class Actualizador {
     static final String REPO = "https://github.com/GaelCMora/ARBible/releases/";
     private static final String FICHA = REPO + "latest/download/version.json";
-    private static final long CADA = 20 * 3600 * 1000L;
+    private static final long CADA = 15 * 60 * 1000L; // entre una pregunta y otra, si la persona abre y cierra la app seguido
 
     interface Aviso { void va(String tipo, String datos); }
 
@@ -66,12 +66,13 @@ class Actualizador {
     @JavascriptInterface
     public void avisar(boolean si) { notas.edit().putBoolean("avisa", si).apply(); }
 
-    /** aMano: la persona toco "Buscar". Si no, una vez al dia y solo si dejo encendidos los avisos. */
+    /** aMano: la persona toco "Buscar". Si no, al abrir la app o regresar a ella, y solo si dejo encendidos los avisos. */
     @JavascriptInterface
     public void buscar(boolean aMano) {
         if (bajando || (!aMano && (!avisa() || System.currentTimeMillis() - notas.getLong("busque", 0) < CADA))) return;
         aparte.execute(() -> {
             try {
+                if (bajando) return;
                 JSONObject f = new JSONObject(new String(leer(FICHA), "UTF-8")), mia = f.getJSONObject(completa() ? "completa" : "ligera");
                 notas.edit().putLong("busque", System.currentTimeMillis()).apply();
                 if (f.getLong("codigo") <= codigo()) { if (aMano) aviso.va("al-dia", "{}"); return; }
