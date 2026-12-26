@@ -12,7 +12,7 @@
 <style>
 :root{--mesa:#17504c;--fondo:#0f3c3a;--papel:#fbf5e6;--tinta:#14201f;--oro:#ffcf4d;--rojo:#b3262e;--menta:#cfe6df;--titulo:Alegreya,Georgia,serif;--lado:clamp(20px,5vw,72px)}
 *{box-sizing:border-box;margin:0}
-html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+html{scroll-behavior:smooth;scroll-padding-top:80px;-webkit-text-size-adjust:100%}
 body{background:var(--mesa);color:var(--papel);font:500 18px/1.55 "Alegreya Sans",system-ui,sans-serif;overflow-x:hidden}
 h1,h2,h3{font-family:var(--titulo);font-weight:800;line-height:1.04;text-wrap:balance}
 p{text-wrap:pretty}
@@ -21,7 +21,7 @@ button,select,input{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--oro);outline-offset:3px;border-radius:6px}
 .salta{position:absolute;left:-999px}.salta:focus{left:12px;top:12px;background:var(--papel);color:var(--tinta);padding:10px 16px;z-index:9}
 
-.barra{display:flex;align-items:center;gap:28px;padding:16px var(--lado);position:relative;z-index:3}
+.barra{display:flex;align-items:center;gap:28px;padding:12px var(--lado);position:fixed;inset:0 0 auto;z-index:8;transition:background .3s,box-shadow .3s}.barra::before{content:"";position:absolute;inset:0 0 -26px;z-index:-1;background:linear-gradient(var(--cielo,#17504c) 30%,transparent);opacity:.85}.barra.abajo::before{display:none}.barra.abajo{background:#0f3c3af2;box-shadow:0 6px 24px #0003}
 .marca{display:flex;align-items:center;gap:12px;font:800 25px/1 var(--titulo);text-decoration:none;margin-right:auto}
 .marca img{width:44px;height:44px;border-radius:11px;box-shadow:0 2px 8px #0005}
 .barra nav{display:flex;gap:24px}.barra nav a{text-decoration:none;padding:10px 0}.barra nav a:hover{text-decoration:underline;text-underline-offset:5px}
@@ -29,32 +29,34 @@ button,select,input{font:inherit;color:inherit}
 .boton:hover{transform:translateY(-1px)}.boton:active{transform:translateY(4px);box-shadow:0 1px 0 #b98a1e}
 .barra .boton{min-height:46px;padding:0 20px;font-size:17px;box-shadow:0 3px 0 #b98a1e}
 
-/* el teatro */
-.escenario{position:relative;display:grid;grid-template-columns:minmax(330px,5fr) 8fr;align-items:center;min-height:min(860px,calc(100vh - 78px));padding:0 0 40px var(--lado)}
-.dicho{position:relative;z-index:2;padding-bottom:60px}
-h1{font-size:clamp(40px,5vw,74px)}
-.dicho>p{margin:20px 0 28px;max-width:27em;font-size:clamp(18px,1.45vw,21px);color:var(--menta)}
-.junto{margin-top:16px;font-size:16px;color:var(--menta)}
-.vista{position:relative;height:min(780px,calc(100vh - 90px));min-height:520px}
-.vista canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
-.vista::after{content:"";position:absolute;inset:auto 0 0;height:250px;background:linear-gradient(transparent,#17504cd9 55%,var(--mesa));pointer-events:none}
-.letra{z-index:1;position:absolute;left:0;right:0;bottom:92px;text-align:center;pointer-events:none;padding:0 20px}
-.letra p{font:800 clamp(22px,2.4vw,33px)/1.15 var(--titulo);text-shadow:0 2px 12px #06201fcc,0 0 3px #06201f;text-wrap:balance;min-height:2.3em;display:grid;align-content:end;justify-content:center}
-.letra span{opacity:.62;transition:opacity .15s,color .15s}.letra .ya{opacity:1}.letra .ahora{opacity:1;color:var(--oro)}
-.elige{z-index:1;position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:7px;border-radius:32px;background:var(--papel);color:var(--tinta);box-shadow:0 10px 30px #0006;max-width:calc(100% - 24px)}
-.elige select{height:48px;border:0;background:transparent;border-radius:24px;padding:0 8px;font-weight:700;cursor:pointer;min-width:0}
-.elige select:hover{background:#0000000d}#libro{max-width:158px;padding-left:16px}
-.elige button{height:48px;padding:0 20px;border:0;border-radius:24px;background:var(--rojo);color:#fff;font-weight:700;cursor:pointer;white-space:nowrap}
+/* el viaje: la Biblia se queda y la escena avanza con el dedo */
+.viaje{position:relative;background:var(--cielo,#17504c)}
+.fijo{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+.fijo canvas{position:absolute;inset:0;width:100%;height:100%}
+.fijo::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 60% 55% at var(--luz,64%) 46%,#ffe9b52e,transparent 70%)}
+.fijo::after{content:"";position:absolute;inset:auto 0 0;height:46%;background:linear-gradient(transparent,color-mix(in srgb,var(--cielo,#17504c) 82%,transparent) 62%,var(--cielo,#17504c));pointer-events:none}
+.letra{position:absolute;z-index:2;left:var(--lado);right:var(--lado);bottom:clamp(96px,15vh,150px);text-align:center;pointer-events:none;transition:opacity .3s}
+.letra p{font:800 clamp(25px,3.5vw,50px)/1.1 var(--titulo);text-shadow:0 2px 18px #04161599,0 0 3px #04161599;text-wrap:balance;min-height:2.2em;display:grid;align-content:end;justify-content:center}
+.letra span{opacity:.45;transition:opacity .15s,color .15s}.letra .ya{opacity:1}.letra .ahora{opacity:1;color:var(--oro)}
+.letra small{display:block;margin-top:8px;font:700 17px/1.2 "Alegreya Sans",sans-serif;color:var(--oro)}
 .espera{position:absolute;inset:0;display:grid;place-items:center;color:var(--menta);transition:opacity .5s}.listo .espera{opacity:0;visibility:hidden}
+.mira{position:absolute;z-index:2;opacity:0;transition:opacity .25s;border:solid var(--oro);width:44px;height:44px}
+.caps{position:relative;z-index:3;margin-top:-100vh;margin-top:-100svh;pointer-events:none}
+.cap{min-height:230vh;padding:0 var(--lado)}.cap>div{position:sticky;top:clamp(110px,19vh,210px);width:min(440px,100%);pointer-events:auto}
+.cap.der>div{margin-left:auto}.cap h2{font-size:clamp(34px,4.1vw,60px)}.cap h2,.cap p,h1{text-shadow:0 2px 22px color-mix(in srgb,var(--cielo,#17504c) 75%,#000)}.cap p{margin-top:14px;font-size:clamp(18px,1.45vw,21px);max-width:26em}
+.cap.inicio{min-height:150vh}.cap.inicio>div{width:min(560px,100%);top:clamp(100px,20vh,220px)}
+h1{font-size:clamp(44px,5.9vw,88px);letter-spacing:-.01em}.inicio p{margin:18px 0 26px;color:var(--papel)}.inicio .junto{margin:16px 0 0;font-size:16px;color:var(--menta)}
+.cap.elegir{min-height:170vh}
+.oir{display:inline-flex;align-items:center;gap:12px;min-height:54px;margin-top:22px;padding:0 24px 0 18px;border:0;border-radius:27px;background:var(--papel);color:var(--tinta);font-weight:700;font-size:18px;cursor:pointer;box-shadow:0 8px 22px #0004}.oir svg{width:26px;height:26px;fill:var(--rojo)}.oir .p{display:none}.oir[aria-pressed=true] .p{display:block}.oir[aria-pressed=true] .s{display:none}
+.elige{display:flex;align-items:center;gap:6px;margin-top:24px;padding:7px;border-radius:32px;background:var(--papel);color:var(--tinta);box-shadow:0 10px 30px #0005}
+.elige select{height:50px;border:0;background:transparent;border-radius:24px;padding:0 6px;font-weight:700;cursor:pointer;min-width:0;flex:1}.elige select:hover{background:#0000000d}#libro{flex:2.3;padding-left:14px}
+.elige button{height:50px;padding:0 20px;border:0;border-radius:25px;background:var(--rojo);color:#fff;font-weight:700;cursor:pointer;white-space:nowrap}
+.sugiere{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.sugiere button{min-height:44px;padding:0 16px;border:0;border-radius:22px;background:#0000003d;font-weight:700;cursor:pointer}.sugiere button:hover{background:#00000066}
 
 /* papel */
 .papel{position:relative;background:var(--papel);color:var(--tinta);padding:40px var(--lado) clamp(64px,8vw,120px)}
 .cerros{display:block;width:100%;height:clamp(60px,9vw,130px);margin-bottom:-1px;position:relative;z-index:1}
 h2{font-size:clamp(32px,4vw,56px)}
-.pasos{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(24px,4vw,64px);margin-top:56px;padding:0;list-style:none;max-width:1240px}
-.pasos li:nth-child(2){margin-top:56px}.pasos li:nth-child(3){margin-top:112px}
-.cel{display:block;width:100%;height:auto;max-width:300px;aspect-ratio:600/1233;object-fit:cover;border-radius:34px;border:9px solid #14201f;background:#14201f;box-shadow:0 26px 50px -18px #14201f88}
-.pasos h3{font-size:29px;margin:26px 0 6px}.pasos p{max-width:24em}
 
 .escenas{background:var(--fondo);padding:clamp(64px,8vw,120px) var(--lado)}
 .escenas>p{margin:14px 0 40px;max-width:36em;color:var(--menta)}
@@ -83,35 +85,41 @@ h2{font-size:clamp(32px,4vw,56px)}
 
 footer{padding:clamp(56px,7vw,96px) var(--lado) 48px;display:grid;gap:26px;justify-items:center;text-align:center}
 footer h2{max-width:15em}footer p{color:var(--menta);max-width:44em;font-size:16px}
-@media(max-width:1000px){.barra nav{display:none}.escenario{grid-template-columns:1fr;padding:0;min-height:0}.dicho{padding:14px var(--lado) 0;text-align:left}.dicho>p{margin:14px 0 20px}.vista{height:clamp(520px,128vw,780px);min-height:0}.datos,.bajar{grid-template-columns:1fr}.pasos{grid-template-columns:1fr;gap:52px}.pasos li:nth-child(n){margin-top:0;display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:4px 22px;align-content:center}.pasos .cel{grid-row:1/4;border-width:6px;border-radius:24px}.pasos h3{margin:auto 0 0;align-self:end;font-size:25px}.muro{grid-auto-rows:44vw}.muro button:nth-child(n){grid-column:span 6}.muro button:nth-child(1){grid-column:span 12}.muro span{font-size:18px;padding:36px 12px 10px}}
-@media(max-width:520px){.barra{padding:12px var(--lado)}.marca{font-size:22px}.barra .boton{padding:0 16px}.dicho .boton{width:100%}.elige{left:12px;right:12px;transform:none;max-width:none}.elige select{flex:1;padding:0 2px}#libro{flex:2.2;max-width:none;padding-left:12px}.elige button{padding:0 16px}.letra{bottom:86px}}
+/* reels */
+.reels{padding:clamp(64px,8vw,120px) var(--lado);background:#0b2726;display:grid;grid-template-columns:4fr 8fr;gap:clamp(28px,5vw,80px);align-items:center}.reels p{margin-top:14px;color:var(--menta);max-width:26em}
+.tres{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(12px,1.6vw,24px)}.tres figure{margin:0}.tres figure:nth-child(2){transform:translateY(36px)}.tres video{display:block;width:100%;height:auto;aspect-ratio:9/16;object-fit:cover;border-radius:20px;background:#17504c;box-shadow:0 24px 50px -16px #000a}.tres figcaption{margin-top:12px;font:800 20px/1.2 var(--titulo)}
+@media(max-width:1000px){.barra nav{display:none}.datos,.bajar,.reels{grid-template-columns:1fr}
+.fijo::before{--luz:50%}.cap{min-height:210vh}.cap>div,.cap.inicio>div{top:84px;width:100%}.cap.inicio{min-height:135vh}.cap p{max-width:32em;margin-top:8px}.inicio p{margin:12px 0 18px}.letra{bottom:clamp(40px,8vh,90px)}.cap .oir{margin-top:14px}
+.muro{grid-auto-rows:44vw}.muro button:nth-child(n){grid-column:span 6}.muro button:nth-child(1){grid-column:span 12}.muro span{font-size:18px;padding:36px 12px 10px}
+.tres{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 calc(var(--lado)*-1);padding:4px var(--lado) 30px}.tres figure{flex:0 0 min(66vw,300px);scroll-snap-align:center}.tres figure:nth-child(2){transform:none}}
+@media(max-width:520px){.barra{padding:10px var(--lado)}.marca{font-size:22px}.barra .boton{padding:0 16px}.elige button{padding:0 14px}h1{font-size:43px}}
+@media(max-height:640px){.cap p{font-size:17px}.letra p{font-size:23px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 </style>
 </head>
 <body>
 <a class="salta" href="#contenido">Ir al contenido</a>
-<header class="barra"><a class="marca" href="#"><img src="app/iconos/icono-192.png" alt="" width="44" height="44">AR Bible</a>
-<nav aria-label="Principal"><a href="#como">Cómo funciona</a><a href="#escenas">Escenas</a><a href="#dudas">Preguntas</a></nav><a class="boton" href="#descargar">Descargar</a></header>
+<header class="barra" id="barra"><a class="marca" href="#"><img src="app/iconos/icono-192.png" alt="" width="44" height="44">AR Bible</a>
+<nav aria-label="Principal"><a href="#como">Cómo funciona</a><a href="#prueba">Pruébala</a><a href="#reels">Videos</a><a href="#dudas">Preguntas</a></nav><a class="boton" href="#descargar">Descargar</a></header>
 <main id="contenido">
-<section class="escenario" id="inicio">
-  <div class="dicho"><h1>La historia sale de tu propia Biblia.</h1>
-  <p>Apunta tu celular a tu Biblia impresa. AR Bible encuentra la página, la lee en voz alta, subraya cada palabra y levanta la escena del versículo sobre la hoja.</p>
-  <a class="boton" href="#descargar">Descargar para Android</a><p class="junto">Gratis, sin anuncios y sin cuenta.</p></div>
-  <div class="vista" id="vista"><canvas id="teatro" aria-label="Una Biblia abierta de la que se levanta la escena del versículo elegido"></canvas><div class="espera" id="espera">Abriendo la Biblia…</div>
-    <div class="letra" aria-live="off"><p id="letra"></p></div>
-    <form class="elige" id="elige" aria-label="Elige un versículo"><select id="libro" aria-label="Libro"></select><select id="cap" aria-label="Capítulo"></select><select id="ver" aria-label="Versículo"></select><button>Ver escena</button></form></div>
-</section>
+<div class="viaje" id="viaje">
+  <div class="fijo" id="vista"><canvas id="teatro" aria-label="Una Biblia abierta: las escenas se levantan de la hoja mientras bajas"></canvas><div class="espera" id="espera">Abriendo la Biblia…</div><div class="letra" id="cancion"><p id="letra"></p><small id="cita"></small></div></div>
+  <div class="caps">
+    <section class="cap inicio" id="inicio" data-cap="inicio"><div><h1>La historia sale de tu propia Biblia.</h1><p>Apunta tu celular a tu Biblia impresa y mira cada versículo levantarse de la hoja.</p><a class="boton" href="#descargar">Descargar para Android</a><p class="junto">Gratis, sin anuncios y sin cuenta.</p></div></section>
+    <section class="cap der" id="como" data-cap="buscar"><div><h2>Ábrela donde quieras</h2><p>La app reconoce la página por su texto. No escaneas códigos ni acomodas esquinas: solo apuntas.</p></div></section>
+    <section class="cap" data-cap="leer"><div><h2>Te la lee palabra por palabra</h2><p>El marcador avanza sobre tu hoja y la letra corre en pantalla, como en una canción.</p><button class="oir" data-ref="PSA 23:2" aria-pressed="false"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg><svg class="p" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4.500v16H6zM13.500 4H18v16h-4.500z"/></svg><span>Escuchar</span></button></div></section>
+    <section class="cap der" data-cap="mar"><div><h2>Y el mar se abre frente a ti</h2><p>Sigue bajando. Cada escena avanza con lo que dice el versículo.</p><button class="oir" data-ref="EXO 14:22" aria-pressed="false"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg><svg class="p" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4.500v16H6zM13.500 4H18v16h-4.500z"/></svg><span>Escuchar</span></button></div></section>
+    <section class="cap" data-cap="goliat"><div><h2>Una honda, una piedra</h2><p>Los personajes entran cuando el texto los nombra, hablan, caminan y pelean.</p><button class="oir" data-ref="1SA 17:49" aria-pressed="false"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg><svg class="p" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4.500v16H6zM13.500 4H18v16h-4.500z"/></svg><span>Escuchar</span></button></div></section>
+    <section class="cap der elegir" id="prueba" data-cap="elegir"><div><h2>Ahora di tú un versículo</h2><p>El que sea. Los 31,084 tienen escena.</p>
+      <form class="elige" id="elige" aria-label="Elige un versículo"><select id="libro" aria-label="Libro"></select><select id="cap" aria-label="Capítulo"></select><select id="ver" aria-label="Versículo"></select><button>Ver</button></form><div class="sugiere" id="sugiere"></div></div></section>
+  </div>
+</div>
 
-<svg class="cerros" viewBox="0 0 1440 130" preserveAspectRatio="none" aria-hidden="true"><path d="M0 130V74C180 10 330 20 520 66s330 40 500-6 300-40 420 4v66z" fill="#5d8a55"/><path d="M0 130V96c160-40 300-34 470-8s320 26 520-8 330-26 450 0v50z" fill="#86a85a"/><path d="M0 130v-16c240-26 420-18 640-4s460 6 800-10v30z" fill="#fbf5e6"/></svg>
-<section class="papel" id="como"><h2>Abre, apunta y escucha</h2>
-  <ol class="pasos">
-    <li><img class="cel" src="img/paso-1.webp" alt="La app encuentra la página en una Biblia abierta" width="600" height="1233" loading="lazy"><h3>Abre tu Biblia donde quieras</h3><p>No hay que escanear nada ni acomodar esquinas. La app reconoce la página por su texto.</p></li>
-    <li><img class="cel" src="img/paso-2.webp" alt="El versículo subrayado mientras la voz lo lee" width="600" height="1233" loading="lazy"><h3>Sigue la lectura</h3><p>La voz lee y el marcador avanza palabra por palabra sobre tu hoja, con la letra en pantalla como en una canción.</p></li>
-    <li><img class="cel" src="img/paso-3.webp" alt="La escena de David y Goliat levantada sobre la hoja" width="600" height="1233" loading="lazy"><h3>Mira la escena levantarse</h3><p>Los personajes entran cuando el texto los nombra. Al terminar la hoja, pásala y la historia sigue.</p></li>
-  </ol></section>
-
-<section class="escenas" id="escenas"><h2>Los 31,084 versículos tienen escena</h2><p>También las cartas, los salmos, las leyes y hasta las genealogías. Hay 242 historias armadas a mano; el resto se arma leyendo lo que dice cada versículo. Toca una para verla en la Biblia de arriba.</p>
+<section class="escenas" id="escenas"><h2>De Génesis a Apocalipsis</h2><p>También las cartas, los salmos, las leyes y hasta las genealogías. Hay 242 historias armadas a mano; el resto se arma leyendo lo que dice cada versículo. Toca una para verla en vivo.</p>
   <div class="muro" id="muro"></div><p class="pie"><a href="https://github.com/GaelCMora/ARBible/blob/main/HISTORIAS.md">Ver la lista de las 242 historias</a></p></section>
+
+<section class="reels" id="reels"><div><h2>Compártela con tu grupo</h2><p>Tres videos cortos para tus historias, con la voz de la app e himnos tocados por orquesta.</p></div>
+  <div class="tres"><figure><video src="video/vida.mp4" poster="video/vida.webp" controls playsinline preload="none"></video><figcaption>¿Y si tu Biblia cobrara vida?</figcaption></figure><figure><video src="video/cualquiera.mp4" poster="video/cualquiera.webp" controls playsinline preload="none"></video><figcaption>Di un versículo, el que sea</figcaption></figure><figure><video src="video/goliat.mp4" poster="video/goliat.webp" controls playsinline preload="none"></video><figcaption>Una piedra contra el gigante</figcaption></figure></div></section>
 
 <section class="papel datos"><h2>Hecha para que abras tu Biblia, no para reemplazarla</h2>
   <dl><div><dt>Tus datos son tuyos</dt><dd>La cámara trabaja solo dentro de tu celular y no se guarda nada de lo que ve. No hay cuentas, estadísticas ni base de datos. <a href="privacidad.html">Así cuidamos tu privacidad</a></dd></div>
@@ -135,7 +143,7 @@ footer h2{max-width:15em}footer p{color:var(--menta);max-width:44em;font-size:16
   <details><summary>¿Y si va lenta en mi celular?</summary><p>La app baja sola el detalle de los dibujos cuando nota que va lenta. Si aun así se traba, prueba la versión ligera.</p></details>
   <details><summary>¿Cómo aparece Dios en las escenas?</summary><p>Como luz, nunca con figura. Los pasajes delicados solo se leen, sin actuarse.</p></details></section>
 </main>
-<footer><h2>Ten tu Biblia a la mano. Lo demás cabe en tu celular.</h2><a class="boton" href="#descargar">Descargar para Android</a><p>Texto: Reina-Valera 1909, dominio público. Voces: Supertonic. Lector de texto: ML Kit de Google. <a href="https://github.com/GaelCMora/ARBible">Código en GitHub</a>. <a href="privacidad.html">Privacidad</a></p></footer>
+<footer><h2>Ten tu Biblia a la mano. Lo demás cabe en tu celular.</h2><a class="boton" href="#descargar">Descargar para Android</a><p>Texto: Reina-Valera 1909, dominio público. Voces: Supertonic. Lector de texto: ML Kit de Google. Música de los videos: banda de la Fuerza Aérea de Estados Unidos (dominio público) y Orchestra Gli Armonici (CC0). <a href="https://github.com/GaelCMora/ARBible">Código en GitHub</a>. <a href="privacidad.html">Privacidad</a></p></footer>
 
 <script defer src="app/three.min.js"></script><script defer src="app/pintor.js"></script><script defer src="app/figuras.js"></script><script defer src="app/muneco.js"></script><script defer src="app/gente.js"></script><script defer src="app/teatro.js"></script><script defer src="app/director.js"></script><script defer src="app/historias/david/guion.js"></script><script defer src="app/historias/david/puesta.js"></script><script defer src="app/historias/1-ley.js"></script><script defer src="app/historias/2-reinos.js"></script><script defer src="app/historias/3-profetas.js"></script><script defer src="app/historias/4-jesus.js"></script><script defer src="app/historias/5-iglesia.js"></script><script defer src="vitrina.js"></script><script defer src="pagina.js"></script>
 </body></html>

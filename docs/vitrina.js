@@ -37,6 +37,9 @@ window.Vitrina = (() => {
     function iluminar(g, palabra) { // marcador: lo leido, la palabra que suena y lo que falta
       const k = g + '.' + palabra; if (k === ultimo) return; ultimo = k; M.fillStyle = '#ffffff'; M.fillRect(0, 0, CW, CH); const b = cajas.get(g); if (!b) { tM.needsUpdate = true; return; } b.forEach(([x, y, w, f], i) => { const s = b[i + 1], junto = s && s[1] === y && s[0] > x ? s[0] - x + 1 : w + 4; M.fillStyle = i < palabra ? '#ffd757' : i === palabra ? '#ff9a2e' : '#fff3c4'; M.fillRect(x - 3, y - f * .84, junto, f * 1.14); }); tM.needsUpdate = true;
     }
+    function barrer(p) { // la app reconociendo la hoja: el marcador recorre todos los renglones
+      const k = 'b' + p.toFixed(3); if (k === ultimo) return; ultimo = k; M.fillStyle = '#ffffff'; M.fillRect(0, 0, CW, CH); const T = [...cajas.values()].flat(), n = T.length * p; M.fillStyle = '#ffe28a'; for (let i = 0; i < n; i++) { const [x, y, w, f] = T[i]; M.fillRect(x - 3, y - f * .8, w + 9, f * 1.05); } tM.needsUpdate = true;
+    }
     // ----- la obra -----
     const estado = { cierre: 1, inclina: .3, ancla: { x: 0, z: 0, e: 1 } }; let obra = null; const hechas = new Map();
     function armar(h) {
@@ -51,10 +54,10 @@ window.Vitrina = (() => {
     function pintar(g, t, hora, c, cierre = 1) { // c: { x, y, z, mx, my, mz, fov }
       const o = poner(g), n = g - o.h.g0 + 1; estado.cierre = cierre; cam.fov = c.fov || 34; cam.position.set(c.x, c.y, c.z); cam.lookAt(mira.set(c.mx || 0, c.my || 0, c.mz || 0)); cam.updateProjectionMatrix(); estado.inclina = Math.min(.68, Math.max(0, Math.atan2(c.y, Math.hypot(c.x, c.z)) * .52));
       for (const { f, i, c: K } of o.pistas) { let x = i; for (const [kv, kt, kd, a, cu = suave] of K) { if (kv > n || (kv === n && t < kt)) break; x = kv < n || t >= kt + kd ? a : x + (a - x) * cu((t - kt) / kd); } f(x); } Pintor.tiempo.value = hora; for (const f of o.vaiven) f(hora, 1); if (estado.adorno) estado.adorno.visible = false;
-      iluminar(g, cierre > .3 ? palabraEn(o, n, t) : -1); ren.render(mundo, cam);
+      if (c.barrido !== undefined) barrer(c.barrido); else iluminar(g, cierre > .3 || c.leyendo ? palabraEn(o, n, t) : -1); ren.render(mundo, cam);
     }
     const medir = (w, h) => { ren.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
-    return { pintar, medir, poner, palabraEn, ren, cam, mundo, durar };
+    return { pintar, medir, poner, armar, palabraEn, ren, cam, mundo, durar };
   }
   // frases cortas para mostrar como letra de cancion: [{ t, i }] con i = letra donde empieza
   function frases(T, max = 44) { const F = []; let i = 0; for (const p of T.match(/[^,.;:?!]+[,.;:?!]*\s*/g) || [T]) { const u = F[F.length - 1]; if (u && (u.t + p).length <= max) u.t += p; else F.push({ t: p, i }); i += p.length; } return F.flatMap(f => { if (f.t.length <= max * 1.5) return [f]; const m = f.t.lastIndexOf(' ', f.t.length / 2 + 6); return [{ t: f.t.slice(0, m + 1), i: f.i }, { t: f.t.slice(m + 1), i: f.i + m + 1 }]; }); }
