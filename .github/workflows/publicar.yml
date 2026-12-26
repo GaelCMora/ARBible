@@ -1,0 +1,34 @@
+# Junta las partes de la app, comprueba que sean las correctas y crea la publicación
+name: Publicar version
+on:
+  push:
+    branches: [publicar]
+permissions:
+  contents: write
+concurrency:
+  group: publicar
+  cancel-in-progress: true
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Bajar las partes
+        run: |
+          B="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA"
+          baja() { curl -fsSL --retry 6 --retry-all-errors --connect-timeout 15 --speed-limit 50000 --speed-time 30 -o "$1" "$B/$1"; }
+          baja version.json; baja notas.md; baja ar-bible-ligera.apk
+          for i in 00 01 02 03 04 05 06 07; do baja "completa.$i"; [ "$(cat completa.0* | wc -c)" = "$(jq -r .completa.bytes version.json)" ] && break; done
+          ls -la
+      - name: Juntar y comprobar
+        run: |
+          cat completa.0* > ar-bible.apk
+          echo "$(jq -r .completa.sha256 version.json)  ar-bible.apk" | sha256sum -c
+          echo "$(jq -r .ligera.sha256 version.json)  ar-bible-ligera.apk" | sha256sum -c
+      - name: Crear la publicacion
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(jq -r .version version.json)
+          gh release view "v$V" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 && { echo "ya existe"; exit 0; }
+          timeout 420 gh release create "v$V" ar-bible.apk ar-bible-ligera.apk version.json --repo "$GITHUB_REPOSITORY" --target main --title "AR Bible $V" --notes-file notas.md --latest

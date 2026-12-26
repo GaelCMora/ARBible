@@ -1,0 +1,15 @@
+{
+ "codigo": 6,
+ "version": "5.3",
+ "novedades": "141 historias nuevas, la voz puede leer las palabras de tu propia Biblia y los avisos de versiones llegan al abrir la app.",
+ "completa": {
+  "url": "https://github.com/GaelCMora/ARBible/releases/download/v5.3/ar-bible.apk",
+  "bytes": 166923007,
+  "sha256": "52f49dd64a11986fd880de82ca4a88bab63da9b7277f32982836470a53b00c57"
+ },
+ "ligera": {
+  "url": "https://github.com/GaelCMora/ARBible/releases/download/v5.3/ar-bible-ligera.apk",
+  "bytes": 14403694,
+  "sha256": "d02c82ae820c0c9c147ee594dc6858a7910913b10ca1d23e6646cca2e1230326"
+ }
+}
