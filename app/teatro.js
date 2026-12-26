@@ -278,9 +278,18 @@
 })(typeof window !== 'undefined' ? window : globalThis);
 (function (raiz) {
   const L = raiz.HISTORIAS = raiz.HISTORIAS || [];
-  raiz.grupo = n => { raiz.Teatro.grupo = n; };
+  // grupo(nombre, id): lo que sigue va en ese grupo despues de esa historia; sin id, en su lugar segun el orden de la Biblia
+  let tras = null; raiz.grupo = (n, id) => { raiz.Teatro.grupo = n; tras = id || null; };
+  const ORDEN = 'GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH EST JOB PSA PRO ECC SOL ISA JER LAM EZE DAN HOS JOE AMO OBA JON MIC NAH HAB ZEP HAG ZEC MAL'.split(' '), sitio = h => { const b = ORDEN.indexOf(h.donde[0]); return b < 0 ? Infinity : b * 1e6 + h.donde[1] * 1e3 + h.donde[2]; };
+  let david = null; // su archivo se carga antes que los demas: espera aqui hasta que toque su lugar
+  const acomodar = h => {
+    if (L.length === 1 && L[0].id === 'david') david = L.shift(); if (david && h.grupo === david.grupo && sitio(h) > sitio(david)) { L.push(david); david = null; }
+    if (tras) { const i = L.findIndex(x => x.id === tras); if (i < 0) throw new Error('No existe ' + tras); L.splice(i + 1, 0, h); tras = h.id; return; }
+    const G = L.map((x, i) => [x, i]).filter(([x]) => x.grupo === h.grupo); if (!G.length || G[G.length - 1][1] === L.length - 1) { L.push(h); return; }
+    const d = G.find(([x]) => sitio(x) > sitio(h)); L.splice(d ? d[1] : G[G.length - 1][1] + 1, 0, h);
+  };
   raiz.historia = (id, titulo, donde, pregunta, quienes, guion, mas = {}) => { // GEN 6:9-9:17
     const m = donde.match(/^(\w+) (\d+):(\d+)-(?:(\d+):)?(\d+)$/); if (!m) throw new Error('Mal lugar: ' + id + ' ' + donde);
-    const h = { id, titulo, grupo: raiz.Teatro.grupo, donde: [m[1], +m[2], +m[3]], hasta: [m[1], +(m[4] || m[2]), +m[5]], rango: donde.slice(4).replace('-', '–'), pregunta, quienes, guion, ...mas }; if (raiz.Teatro.puesta) h.puesta = api => raiz.Teatro.puesta(h)(api); L.push(h);
+    const h = { id, titulo, grupo: raiz.Teatro.grupo, donde: [m[1], +m[2], +m[3]], hasta: [m[1], +(m[4] || m[2]), +m[5]], rango: donde.slice(4).replace('-', '–'), pregunta, quienes, guion, ...mas }; if (raiz.Teatro.puesta) h.puesta = api => raiz.Teatro.puesta(h)(api); acomodar(h);
   };
 })(typeof window !== 'undefined' ? window : globalThis);
